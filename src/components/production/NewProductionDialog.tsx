@@ -120,8 +120,12 @@ export function NewProductionDialog({
       <form
         className="space-y-4"
         onSubmit={handleSubmit((values) =>
+          // workOrderCode yalnizca secicinin ekran metni; API govdesine girmez.
           createMutation.mutate({
-            ...values,
+            productName: values.productName,
+            quantity: values.quantity,
+            unit: values.unit,
+            dueDate: values.dueDate,
             assigneeName: values.assigneeName || null,
             workOrderId: values.workOrderId || null,
             note: values.note || null,

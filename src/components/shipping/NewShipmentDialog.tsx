@@ -128,10 +128,13 @@ export function NewShipmentDialog({
       <form
         className="space-y-4"
         onSubmit={handleSubmit((values) =>
+          // workOrderCode yalnizca secicinin ekran metni; API govdesine girmez.
           createMutation.mutate({
-            ...values,
             customerId: values.customerId,
             customerName: values.customerName,
+            address: values.address,
+            packageCount: values.packageCount,
+            dueDate: values.dueDate,
             vehiclePlate: values.vehiclePlate || null,
             driverUserId: values.driverUserId || null,
             workOrderId: values.workOrderId || null,
