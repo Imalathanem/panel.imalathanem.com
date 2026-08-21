@@ -7,6 +7,7 @@ import { DetailActions } from '@/components/DetailActions'
 import { EntityAuditTrail } from '@/components/audit/EntityAuditTrail'
 import { FileAttachments } from '@/components/files/FileAttachments'
 import { PageHeader } from '@/components/PageHeader'
+import { AddNoteForm } from '@/components/work-orders/AddNoteForm'
 import { EditWorkOrderDialog } from '@/components/work-orders/EditWorkOrderDialog'
 import { ProcessRail } from '@/components/process/ProcessRail'
 import { Button } from '@/components/ui/button'
@@ -265,6 +266,9 @@ function DetailBody({
             <h2 className="mb-4 text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase">
               Hareketler
             </h2>
+
+            <AddNoteForm workOrderId={order.id} />
+
             <ul className="space-y-3">
               {order.activity.map((item) => (
                 <li
