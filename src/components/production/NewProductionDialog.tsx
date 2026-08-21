@@ -4,6 +4,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { FormError } from '@/components/FormError'
 import { FormField } from '@/components/FormField'
+import { WorkOrderPicker } from '@/components/work-orders/WorkOrderPicker'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
@@ -34,6 +35,8 @@ export function NewProductionDialog({
     control,
     handleSubmit,
     reset,
+    setValue,
+    getValues,
     formState: { errors },
   } = useForm<CreateProductionFormValues>({
     resolver: zodResolver(createProductionSchema),
@@ -43,6 +46,7 @@ export function NewProductionDialog({
       unit: 'adet',
       dueDate: '',
       assigneeName: '',
+      workOrderId: '',
       workOrderCode: '',
       note: '',
     },
@@ -68,7 +72,8 @@ export function NewProductionDialog({
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         assigneeName: payload.assigneeName ?? null,
-        workOrderCode: payload.workOrderCode || null,
+        workOrderId: payload.workOrderId || null,
+        workOrderCode: null,
         note: payload.note ?? null,
         activity: [],
       }
@@ -116,7 +121,7 @@ export function NewProductionDialog({
           createMutation.mutate({
             ...values,
             assigneeName: values.assigneeName || null,
-            workOrderCode: values.workOrderCode || null,
+            workOrderId: values.workOrderId || null,
             note: values.note || null,
           }),
         )}
@@ -195,15 +200,20 @@ export function NewProductionDialog({
           )}
         />
         <Controller
-          name="workOrderCode"
+          name="workOrderId"
           control={control}
           render={({ field }) => (
-            <FormField
-              {...field}
-              value={field.value ?? ''}
+            <WorkOrderPicker
               id="prod-wo"
-              label="İş emri kodu (opsiyonel)"
-              placeholder="İE-2026-0142"
+              value={
+                field.value
+                  ? { id: field.value, code: getValues('workOrderCode') ?? '' }
+                  : null
+              }
+              onChange={(order) => {
+                field.onChange(order?.id ?? '')
+                setValue('workOrderCode', order?.code ?? '')
+              }}
             />
           )}
         />

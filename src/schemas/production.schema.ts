@@ -9,6 +9,7 @@ export const createProductionSchema = z.object({
   }),
   dueDate: z.string().min(1, 'Termin tarihi gerekli'),
   assigneeName: z.string().trim().optional().nullable(),
+  workOrderId: z.string().trim().optional().nullable(),
   workOrderCode: z.string().trim().optional().nullable(),
   note: z.string().trim().optional().nullable(),
 })

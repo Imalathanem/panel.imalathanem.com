@@ -150,7 +150,12 @@ function DetailBody({
               danger={overdue}
             />
             <Item label="Sorumlu" value={job.assigneeName ?? 'Atanmadı'} />
-            <Item label="İş emri" value={job.workOrderCode ?? '—'} mono />
+            <Item
+              label="İş emri"
+              value={job.workOrderCode ?? '—'}
+              mono
+              href={job.workOrderId ? `/is-emirleri/${job.workOrderId}` : undefined}
+            />
             <Item
               label="Oluşturulma"
               value={formatDateTimeTr(job.createdAt)}
@@ -194,11 +199,13 @@ function Item({
   value,
   mono,
   danger,
+  href,
 }: {
   label: string
   value: string
   mono?: boolean
   danger?: boolean
+  href?: string
 }) {
   return (
     <div>
@@ -212,7 +219,13 @@ function Item({
           danger && 'text-destructive',
         )}
       >
-        {value}
+        {href ? (
+          <Link to={href} className="text-brand-dark hover:underline">
+            {value}
+          </Link>
+        ) : (
+          value
+        )}
       </dd>
     </div>
   )

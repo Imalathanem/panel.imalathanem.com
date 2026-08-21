@@ -31,6 +31,7 @@ export interface ProductionJob {
   createdAt: string
   updatedAt: string
   assigneeName: string | null
+  workOrderId: string | null
   workOrderCode: string | null
   note: string | null
   activity: ProductionActivity[]
@@ -47,6 +48,7 @@ export type ProductionSort = 'termin' | 'yeni' | 'durum'
 
 export interface ProductionListParams {
   search?: string
+  workOrderId?: string
   status?: ProductionStatus | 'hepsi'
   sort?: ProductionSort
   limit?: number
@@ -58,6 +60,15 @@ export interface CreateProductionInput {
   unit: ProductionUnit
   dueDate: string
   assigneeName?: string | null
-  workOrderCode?: string | null
+  workOrderId?: string | null
+  note?: string | null
+}
+
+export interface UpdateProductionInput {
+  productName?: string
+  quantity?: number
+  unit?: ProductionUnit
+  dueDate?: string
+  assigneeName?: string | null
   note?: string | null
 }
