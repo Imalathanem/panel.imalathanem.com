@@ -60,3 +60,11 @@ export interface AddTransactionInput {
   amount: number
   note?: string | null
 }
+
+export interface UpdateAccountInput {
+  name?: string
+  type?: AccountType
+  phone?: string
+  city?: string
+  note?: string | null
+}

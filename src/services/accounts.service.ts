@@ -1,45 +1,59 @@
-import { delay, MockApiError } from '@/mocks/latency'
-import { accountsStore } from '@/mocks/accounts.store'
+import { apiClient } from '@/lib/api'
 import type {
   AccountListParams,
   AccountParty,
   AccountStats,
   AddTransactionInput,
   CreateAccountInput,
+  UpdateAccountInput,
 } from '@/types/account.types'
 
 export const accountsService = {
   async list(params: AccountListParams = {}): Promise<AccountParty[]> {
-    await delay()
-    return accountsStore.list(params)
+    const response = await apiClient.get<AccountParty[]>('/customers', {
+      params,
+    })
+    return response.data
   },
 
   async getById(id: string): Promise<AccountParty> {
-    await delay()
-    const item = accountsStore.getById(id)
-    if (!item) throw new MockApiError('Cari hesap bulunamadı', 404)
-    return item
+    const response = await apiClient.get<AccountParty>(`/customers/${id}`)
+    return response.data
   },
 
   async getStats(): Promise<AccountStats> {
-    await delay(200)
-    return accountsStore.getStats()
+    const response = await apiClient.get<AccountStats>('/customers/stats')
+    return response.data
   },
 
   async create(payload: CreateAccountInput): Promise<AccountParty> {
-    await delay(450)
-    return accountsStore.create(payload)
+    const response = await apiClient.post<AccountParty>('/customers', payload)
+    return response.data
+  },
+
+  async update(
+    id: string,
+    payload: UpdateAccountInput,
+  ): Promise<AccountParty> {
+    const response = await apiClient.patch<AccountParty>(
+      `/customers/${id}`,
+      payload,
+    )
+    return response.data
+  },
+
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`/customers/${id}`)
   },
 
   async addTransaction(
     id: string,
     payload: AddTransactionInput,
   ): Promise<AccountParty> {
-    await delay(300)
-    try {
-      return accountsStore.addTransaction(id, payload)
-    } catch {
-      throw new MockApiError('Cari hesap bulunamadı', 404)
-    }
+    const response = await apiClient.post<AccountParty>(
+      `/customers/${id}/transactions`,
+      payload,
+    )
+    return response.data
   },
 }
