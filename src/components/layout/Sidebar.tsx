@@ -95,7 +95,8 @@ export function Sidebar({ open, onClose, collapsed }: SidebarProps) {
             ))}
           </ul>
 
-          {!collapsed ? (
+          {/* Tum alanlar acildiginda bolum tamamen kaybolur. */}
+          {!collapsed && SOON_ITEMS.length > 0 ? (
             <>
               <p className="mt-5 px-2 pb-1.5 text-[0.625rem] font-bold tracking-[0.12em] text-muted-foreground uppercase">
                 Yakında
