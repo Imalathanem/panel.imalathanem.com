@@ -22,6 +22,8 @@ export interface WorkOrderActivity {
 export interface WorkOrder {
   id: string
   code: string
+  /** Cari karta referans. Serbest metinle açılan eski kayıtlarda null. */
+  customerId: string | null
   customerName: string
   productName: string
   quantity: number
@@ -47,13 +49,15 @@ export type WorkOrderSort = 'termin' | 'yeni' | 'durum'
 
 export interface WorkOrderListParams {
   search?: string
+  customerId?: string
   status?: WorkOrderStatus | 'hepsi'
   sort?: WorkOrderSort
   limit?: number
 }
 
 export interface CreateWorkOrderInput {
-  customerName: string
+  customerId?: string | null
+  customerName?: string
   productName: string
   quantity: number
   unit: WorkOrderUnit

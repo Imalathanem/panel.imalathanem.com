@@ -149,7 +149,12 @@ function DetailBody({
             Detay
           </h2>
           <dl className="grid gap-3 sm:grid-cols-2">
-            <DetailItem label="Müşteri" value={order.customerName} />
+            <DetailItem
+              label="Müşteri"
+              value={order.customerName}
+              /* Cari karttan seçilmişse karta gider; serbest metin kayıtlarda link yok. */
+              href={order.customerId ? `/cari/${order.customerId}` : undefined}
+            />
             <DetailItem label="Ürün" value={order.productName} />
             <DetailItem
               label="Miktar"
@@ -255,25 +260,33 @@ function DetailItem({
   value,
   mono,
   danger,
+  href,
 }: {
   label: string
   value: string
   mono?: boolean
   danger?: boolean
+  href?: string
 }) {
+  const className = cn(
+    'mt-0.5 text-sm font-medium',
+    mono && 'mono',
+    danger && 'text-destructive',
+  )
+
   return (
     <div>
       <dt className="text-[0.6875rem] font-bold tracking-[0.1em] text-muted-foreground uppercase">
         {label}
       </dt>
-      <dd
-        className={cn(
-          'mt-0.5 text-sm font-medium',
-          mono && 'mono',
-          danger && 'text-destructive',
+      <dd className={className}>
+        {href ? (
+          <Link to={href} className="text-brand-dark hover:underline">
+            {value}
+          </Link>
+        ) : (
+          value
         )}
-      >
-        {value}
       </dd>
     </div>
   )

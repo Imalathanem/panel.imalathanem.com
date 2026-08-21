@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
+import { CustomerPicker } from '@/components/customers/CustomerPicker'
 import { FormError } from '@/components/FormError'
 import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
@@ -34,10 +35,13 @@ export function NewWorkOrderDialog({
     control,
     handleSubmit,
     reset,
+    setValue,
+    getValues,
     formState: { errors },
   } = useForm<CreateWorkOrderFormValues>({
     resolver: zodResolver(createWorkOrderSchema),
     defaultValues: {
+      customerId: '',
       customerName: '',
       productName: '',
       quantity: 1,
@@ -60,7 +64,8 @@ export function NewWorkOrderDialog({
       const optimistic: WorkOrder = {
         id: tempId,
         code: 'İE-…-••••',
-        customerName: payload.customerName,
+        customerId: payload.customerId ?? null,
+        customerName: payload.customerName ?? '',
         productName: payload.productName,
         quantity: payload.quantity,
         unit: payload.unit,
@@ -126,14 +131,23 @@ export function NewWorkOrderDialog({
         )}
       >
         <Controller
-          name="customerName"
+          name="customerId"
           control={control}
           render={({ field }) => (
-            <FormField
-              {...field}
-              id="customerName"
-              label="Müşteri"
-              error={errors.customerName?.message}
+            <CustomerPicker
+              id="customerId"
+              value={
+                field.value
+                  ? { id: field.value, name: getValues('customerName') }
+                  : null
+              }
+              onChange={(customer) => {
+                field.onChange(customer?.id ?? '')
+                setValue('customerName', customer?.name ?? '', {
+                  shouldValidate: true,
+                })
+              }}
+              error={errors.customerId?.message ?? errors.customerName?.message}
             />
           )}
         />

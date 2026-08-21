@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ClipboardList } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
@@ -21,6 +21,13 @@ import {
 } from '@/lib/accounts'
 import { cn } from '@/lib/utils'
 import { accountsService } from '@/services/accounts.service'
+import { workOrdersService } from '@/services/work-orders.service'
+import {
+  formatDateTr,
+  isOverdue,
+  STATUS_TONE,
+  WORK_ORDER_STATUS_LABELS,
+} from '@/lib/work-order'
 
 export function AccountDetailPage() {
   const { id = '' } = useParams()
@@ -129,12 +136,87 @@ export function AccountDetailPage() {
         </section>
       </div>
 
+      {item.type === 'musteri' ? <CustomerWorkOrders customerId={item.id} /> : null}
+
       <AddTransactionDialog
         open={txnOpen}
         onOpenChange={setTxnOpen}
         accountId={item.id}
       />
     </div>
+  )
+}
+
+/** Bu carinin iş emirleri. Aynı müşteriye açılan tüm işler tek yerde görünür. */
+function CustomerWorkOrders({ customerId }: { customerId: string }) {
+  const ordersQuery = useQuery({
+    queryKey: ['work-orders', 'list', { customerId }],
+    queryFn: () => workOrdersService.list({ customerId }),
+  })
+
+  return (
+    <section className="rounded-lg border bg-card p-5">
+      <h2 className="mb-4 text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase">
+        İş emirleri
+      </h2>
+
+      {ordersQuery.isPending ? (
+        <div className="space-y-2">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+        </div>
+      ) : ordersQuery.isError ? (
+        <p className="text-sm text-destructive">
+          {getApiErrorMessage(ordersQuery.error)}
+        </p>
+      ) : ordersQuery.data.length === 0 ? (
+        <EmptyState
+          icon={ClipboardList}
+          title="Bu müşteriye ait iş emri yok"
+          description="İş emirleri sayfasından bu müşteriyi seçerek ilk işi açabilirsiniz."
+          action={
+            <Button variant="outline" asChild>
+              <Link to="/is-emirleri">İş emirleri</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <ul className="divide-y divide-border/60">
+          {ordersQuery.data.map((order) => (
+            <li key={order.id}>
+              <Link
+                to={`/is-emirleri/${order.id}`}
+                className="flex flex-wrap items-center justify-between gap-3 py-3 hover:bg-accent/40"
+              >
+                <div className="min-w-0">
+                  <p className="mono text-sm font-semibold text-brand-dark">
+                    {order.code}
+                  </p>
+                  <p className="truncate text-sm text-muted-foreground">
+                    {order.productName}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span
+                    className={cn(
+                      'mono text-xs',
+                      isOverdue(order.dueDate, order.status)
+                        ? 'font-semibold text-destructive'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    {formatDateTr(order.dueDate)}
+                  </span>
+                  <StatusChip tone={STATUS_TONE[order.status]}>
+                    {WORK_ORDER_STATUS_LABELS[order.status]}
+                  </StatusChip>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 

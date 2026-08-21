@@ -2,10 +2,8 @@ import { z } from 'zod'
 import { WORK_ORDER_UNITS } from '@/types/work-order.types'
 
 export const createWorkOrderSchema = z.object({
-  customerName: z
-    .string()
-    .trim()
-    .min(2, 'Müşteri adı en az 2 karakter olmalı'),
+  customerId: z.string().min(1, 'Müşteri seçin'),
+  customerName: z.string().trim().min(2, 'Müşteri seçin'),
   productName: z.string().trim().min(2, 'Ürün adı en az 2 karakter olmalı'),
   quantity: z.coerce.number().positive('Miktar 0’dan büyük olmalı'),
   unit: z.enum(WORK_ORDER_UNITS, {
