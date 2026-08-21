@@ -18,6 +18,13 @@ const queryClient = new QueryClient({
   // native <dialog> top-layer'da oldugu icin toast'lar altinda kalir.
   mutationCache: new MutationCache({
     onError: (error) => {
+      // Acik bir diyalog varsa hata zaten form icinde FormError ile gosteriliyor.
+      // Native <dialog> tarayicinin ust katmaninda durdugu icin toast altinda
+      // kalir; diyalog kapaninca bayat bir hata olarak belirmesin.
+      if (document.querySelector('dialog[open]')) {
+        return
+      }
+
       toast.error(getApiErrorMessage(error))
     },
   }),

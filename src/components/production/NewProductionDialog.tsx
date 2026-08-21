@@ -1,5 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
+import {
+  newTempId,
+  prependOptimistic,
+  replaceOptimistic,
+  rollbackOptimistic,
+} from '@/lib/optimistic'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
@@ -56,11 +62,7 @@ export function NewProductionDialog({
   const createMutation = useMutation({
     mutationFn: productionService.create,
     onMutate: async (payload) => {
-      await queryClient.cancelQueries({ queryKey: ['production', 'list'] })
-      const previousLists = queryClient.getQueriesData<ProductionJob[]>({
-        queryKey: ['production', 'list'],
-      })
-      const tempId = `temp-${crypto.randomUUID().slice(0, 8)}`
+      const tempId = newTempId()
       const optimistic: ProductionJob = {
         id: tempId,
         code: 'ÜR-…-••••',
@@ -78,27 +80,22 @@ export function NewProductionDialog({
         note: payload.note ?? null,
         activity: [],
       }
-      for (const [key, list] of previousLists) {
-        if (!list) continue
-        queryClient.setQueryData<ProductionJob[]>(key, [optimistic, ...list])
-      }
-      return { previousLists, tempId }
+      return prependOptimistic<ProductionJob>(
+        queryClient,
+        ['production', 'list'],
+        optimistic,
+      )
     },
-    onError: (_e, _p, context) => {
-      if (!context) return
-      for (const [key, list] of context.previousLists) {
-        queryClient.setQueryData(key, list)
-      }
+    onError: (_error, _payload, context) => {
+      rollbackOptimistic(queryClient, context)
     },
     onSuccess: (created, _p, context) => {
-      const listQueries = queryClient.getQueriesData<ProductionJob[]>({
-        queryKey: ['production', 'list'],
-      })
-      for (const [key, list] of listQueries) {
-        if (!list) continue
-        queryClient.setQueryData<ProductionJob[]>(
-          key,
-          list.map((item) => (item.id === context?.tempId ? created : item)),
+      if (context) {
+        replaceOptimistic<ProductionJob>(
+          queryClient,
+          ['production', 'list'],
+          context.tempId,
+          created,
         )
       }
       void queryClient.invalidateQueries({ queryKey: ['production', 'stats'] })

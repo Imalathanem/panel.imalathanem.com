@@ -1,5 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
+import {
+  newTempId,
+  prependOptimistic,
+  replaceOptimistic,
+  rollbackOptimistic,
+} from '@/lib/optimistic'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
@@ -48,11 +54,7 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
   const createMutation = useMutation({
     mutationFn: stockService.create,
     onMutate: async (payload) => {
-      await queryClient.cancelQueries({ queryKey: ['stock', 'list'] })
-      const previousLists = queryClient.getQueriesData<StockItem[]>({
-        queryKey: ['stock', 'list'],
-      })
-      const tempId = `temp-${crypto.randomUUID().slice(0, 8)}`
+      const tempId = newTempId()
       const optimistic: StockItem = {
         id: tempId,
         code: 'SK-••••',
@@ -67,27 +69,22 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
         note: payload.note ?? null,
         movements: [],
       }
-      for (const [key, list] of previousLists) {
-        if (!list) continue
-        queryClient.setQueryData<StockItem[]>(key, [optimistic, ...list])
-      }
-      return { previousLists, tempId }
+      return prependOptimistic<StockItem>(
+        queryClient,
+        ['stock', 'list'],
+        optimistic,
+      )
     },
-    onError: (_e, _p, context) => {
-      if (!context) return
-      for (const [key, list] of context.previousLists) {
-        queryClient.setQueryData(key, list)
-      }
+    onError: (_error, _payload, context) => {
+      rollbackOptimistic(queryClient, context)
     },
     onSuccess: (created, _p, context) => {
-      const listQueries = queryClient.getQueriesData<StockItem[]>({
-        queryKey: ['stock', 'list'],
-      })
-      for (const [key, list] of listQueries) {
-        if (!list) continue
-        queryClient.setQueryData<StockItem[]>(
-          key,
-          list.map((item) => (item.id === context?.tempId ? created : item)),
+      if (context) {
+        replaceOptimistic<StockItem>(
+          queryClient,
+          ['stock', 'list'],
+          context.tempId,
+          created,
         )
       }
       void queryClient.invalidateQueries({ queryKey: ['stock'] })

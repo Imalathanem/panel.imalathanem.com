@@ -1,5 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
+import {
+  newTempId,
+  prependOptimistic,
+  replaceOptimistic,
+  rollbackOptimistic,
+} from '@/lib/optimistic'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
@@ -56,12 +62,7 @@ export function NewWorkOrderDialog({
   const createMutation = useMutation({
     mutationFn: workOrdersService.create,
     onMutate: async (payload) => {
-      await queryClient.cancelQueries({ queryKey: ['work-orders', 'list'] })
-      const previousLists = queryClient.getQueriesData<WorkOrder[]>({
-        queryKey: ['work-orders', 'list'],
-      })
-
-      const tempId = `temp-${crypto.randomUUID().slice(0, 8)}`
+      const tempId = newTempId()
       const optimistic: WorkOrder = {
         id: tempId,
         code: 'İE-…-••••',
@@ -80,29 +81,22 @@ export function NewWorkOrderDialog({
         activity: [],
       }
 
-      for (const [key, list] of previousLists) {
-        if (!list) continue
-        queryClient.setQueryData<WorkOrder[]>(key, [optimistic, ...list])
-      }
-
-      return { previousLists, tempId }
+      return prependOptimistic<WorkOrder>(
+        queryClient,
+        ['work-orders', 'list'],
+        optimistic,
+      )
     },
     onError: (_error, _payload, context) => {
-      if (!context) return
-      for (const [key, list] of context.previousLists) {
-        queryClient.setQueryData(key, list)
-      }
+      rollbackOptimistic(queryClient, context)
     },
     onSuccess: (created, _payload, context) => {
-      const listQueries = queryClient.getQueriesData<WorkOrder[]>({
-        queryKey: ['work-orders', 'list'],
-      })
-
-      for (const [key, list] of listQueries) {
-        if (!list) continue
-        queryClient.setQueryData<WorkOrder[]>(
-          key,
-          list.map((item) => (item.id === context?.tempId ? created : item)),
+      if (context) {
+        replaceOptimistic<WorkOrder>(
+          queryClient,
+          ['work-orders', 'list'],
+          context.tempId,
+          created,
         )
       }
 

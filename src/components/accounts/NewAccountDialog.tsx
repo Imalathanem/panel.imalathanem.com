@@ -1,5 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
+import {
+  newTempId,
+  prependOptimistic,
+  replaceOptimistic,
+  rollbackOptimistic,
+} from '@/lib/optimistic'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
@@ -49,11 +55,7 @@ export function NewAccountDialog({
   const createMutation = useMutation({
     mutationFn: accountsService.create,
     onMutate: async (payload) => {
-      await queryClient.cancelQueries({ queryKey: ['accounts', 'list'] })
-      const previousLists = queryClient.getQueriesData<AccountParty[]>({
-        queryKey: ['accounts', 'list'],
-      })
-      const tempId = `temp-${crypto.randomUUID().slice(0, 8)}`
+      const tempId = newTempId()
       const optimistic: AccountParty = {
         id: tempId,
         code: 'CR-••••',
@@ -67,27 +69,22 @@ export function NewAccountDialog({
         note: payload.note ?? null,
         transactions: [],
       }
-      for (const [key, list] of previousLists) {
-        if (!list) continue
-        queryClient.setQueryData<AccountParty[]>(key, [optimistic, ...list])
-      }
-      return { previousLists, tempId }
+      return prependOptimistic<AccountParty>(
+        queryClient,
+        ['accounts', 'list'],
+        optimistic,
+      )
     },
-    onError: (_e, _p, context) => {
-      if (!context) return
-      for (const [key, list] of context.previousLists) {
-        queryClient.setQueryData(key, list)
-      }
+    onError: (_error, _payload, context) => {
+      rollbackOptimistic(queryClient, context)
     },
     onSuccess: (created, _p, context) => {
-      const listQueries = queryClient.getQueriesData<AccountParty[]>({
-        queryKey: ['accounts', 'list'],
-      })
-      for (const [key, list] of listQueries) {
-        if (!list) continue
-        queryClient.setQueryData<AccountParty[]>(
-          key,
-          list.map((item) => (item.id === context?.tempId ? created : item)),
+      if (context) {
+        replaceOptimistic<AccountParty>(
+          queryClient,
+          ['accounts', 'list'],
+          context.tempId,
+          created,
         )
       }
       void queryClient.invalidateQueries({ queryKey: ['accounts'] })
