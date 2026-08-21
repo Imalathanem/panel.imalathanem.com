@@ -112,7 +112,11 @@ export function ShippingDetailPage() {
             Detay
           </h2>
           <dl className="grid gap-3 sm:grid-cols-2">
-            <Item label="Müşteri" value={item.customerName} />
+            <Item
+              label="Müşteri"
+              value={item.customerName}
+              href={item.customerId ? `/cari/${item.customerId}` : undefined}
+            />
             <Item
               label="Paket"
               value={formatQuantity(item.packageCount)}
@@ -126,7 +130,14 @@ export function ShippingDetailPage() {
             />
             <Item label="Plaka" value={item.vehiclePlate ?? '—'} mono />
             <Item label="Şoför" value={item.driverName ?? 'Atanmadı'} />
-            <Item label="İş emri" value={item.workOrderCode ?? '—'} mono />
+            <Item
+              label="İş emri"
+              value={item.workOrderCode ?? '—'}
+              mono
+              href={
+                item.workOrderId ? `/is-emirleri/${item.workOrderId}` : undefined
+              }
+            />
             <div className="sm:col-span-2">
               <Item label="Adres" value={item.address} />
             </div>
@@ -167,11 +178,13 @@ function Item({
   value,
   mono,
   danger,
+  href,
 }: {
   label: string
   value: string
   mono?: boolean
   danger?: boolean
+  href?: string
 }) {
   return (
     <div>
@@ -185,7 +198,13 @@ function Item({
           danger && 'text-destructive',
         )}
       >
-        {value}
+        {href ? (
+          <Link to={href} className="text-brand-dark hover:underline">
+            {value}
+          </Link>
+        ) : (
+          value
+        )}
       </dd>
     </div>
   )

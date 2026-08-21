@@ -1,17 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
+import { CustomerPicker } from '@/components/customers/CustomerPicker'
 import { FormError } from '@/components/FormError'
 import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import {
   createShipmentSchema,
   type CreateShipmentFormValues,
 } from '@/schemas/shipping.schema'
+import { WorkOrderPicker } from '@/components/work-orders/WorkOrderPicker'
 import { shippingService } from '@/services/shipping.service'
 import type { Shipment } from '@/types/shipping.types'
 
@@ -27,20 +30,29 @@ export function NewShipmentDialog({
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
+  const driversQuery = useQuery({
+    queryKey: ['shipments', 'drivers'],
+    queryFn: shippingService.listDrivers,
+  })
+
   const {
     control,
     handleSubmit,
     reset,
+    setValue,
+    getValues,
     formState: { errors },
   } = useForm<CreateShipmentFormValues>({
     resolver: zodResolver(createShipmentSchema),
     defaultValues: {
+      customerId: '',
       customerName: '',
       address: '',
       packageCount: 1,
       dueDate: '',
       vehiclePlate: '',
-      driverName: '',
+      driverUserId: '',
+      workOrderId: '',
       workOrderCode: '',
       note: '',
     },
@@ -57,16 +69,19 @@ export function NewShipmentDialog({
       const optimistic: Shipment = {
         id: tempId,
         code: 'SV-…-••••',
-        customerName: payload.customerName,
+        customerId: payload.customerId ?? null,
+        customerName: payload.customerName ?? '',
         address: payload.address,
         packageCount: payload.packageCount,
         vehiclePlate: payload.vehiclePlate || null,
-        driverName: payload.driverName || null,
+        driverUserId: payload.driverUserId ?? null,
+        driverName: null,
         status: 'hazirlaniyor',
         dueDate: new Date(payload.dueDate).toISOString(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-        workOrderCode: payload.workOrderCode || null,
+        workOrderId: payload.workOrderId ?? null,
+        workOrderCode: null,
         note: payload.note ?? null,
         activity: [],
       }
@@ -113,22 +128,33 @@ export function NewShipmentDialog({
         onSubmit={handleSubmit((values) =>
           createMutation.mutate({
             ...values,
+            customerId: values.customerId,
+            customerName: values.customerName,
             vehiclePlate: values.vehiclePlate || null,
-            driverName: values.driverName || null,
-            workOrderCode: values.workOrderCode || null,
+            driverUserId: values.driverUserId || null,
+            workOrderId: values.workOrderId || null,
             note: values.note || null,
           }),
         )}
       >
         <Controller
-          name="customerName"
+          name="customerId"
           control={control}
           render={({ field }) => (
-            <FormField
-              {...field}
+            <CustomerPicker
               id="ship-customer"
-              label="Müşteri"
-              error={errors.customerName?.message}
+              value={
+                field.value
+                  ? { id: field.value, name: getValues('customerName') }
+                  : null
+              }
+              onChange={(customer) => {
+                field.onChange(customer?.id ?? '')
+                setValue('customerName', customer?.name ?? '', {
+                  shouldValidate: true,
+                })
+              }}
+              error={errors.customerId?.message ?? errors.customerName?.message}
             />
           )}
         />
@@ -197,26 +223,41 @@ export function NewShipmentDialog({
           )}
         />
         <Controller
-          name="driverName"
+          name="driverUserId"
           control={control}
           render={({ field }) => (
-            <FormField
-              {...field}
-              value={field.value ?? ''}
-              id="ship-driver"
-              label="Şoför (opsiyonel)"
-            />
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="ship-driver">Şoför (opsiyonel)</Label>
+              <Select
+                id="ship-driver"
+                value={field.value ?? ''}
+                onChange={(event) => field.onChange(event.target.value)}
+              >
+                <option value="">Atanmadı</option>
+                {driversQuery.data?.map((driver) => (
+                  <option key={driver.id} value={driver.id}>
+                    {driver.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
           )}
         />
         <Controller
-          name="workOrderCode"
+          name="workOrderId"
           control={control}
           render={({ field }) => (
-            <FormField
-              {...field}
-              value={field.value ?? ''}
+            <WorkOrderPicker
               id="ship-wo"
-              label="İş emri kodu (opsiyonel)"
+              value={
+                field.value
+                  ? { id: field.value, code: getValues('workOrderCode') ?? '' }
+                  : null
+              }
+              onChange={(order) => {
+                field.onChange(order?.id ?? '')
+                setValue('workOrderCode', order?.code ?? '')
+              }}
             />
           )}
         />
