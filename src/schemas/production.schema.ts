@@ -15,3 +15,11 @@ export const createProductionSchema = z.object({
 })
 
 export type CreateProductionFormValues = z.infer<typeof createProductionSchema>
+
+/** Bagli is emri sonradan degistirilmez; yalnizca uretim alanlari duzenlenir. */
+export const updateProductionSchema = createProductionSchema.omit({
+  workOrderId: true,
+  workOrderCode: true,
+})
+
+export type UpdateProductionFormValues = z.infer<typeof updateProductionSchema>

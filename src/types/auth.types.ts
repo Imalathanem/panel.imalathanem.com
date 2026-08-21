@@ -35,3 +35,11 @@ export interface ApiErrorResponse {
   message: string | string[]
   statusCode: number
 }
+
+/** Tüm liste uçlarının ortak yanıt zarfı. */
+export interface Paginated<T> {
+  items: T[]
+  total: number
+  page: number
+  pageSize: number
+}

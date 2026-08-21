@@ -1,0 +1,221 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Controller, useForm } from 'react-hook-form'
+import { toast } from 'sonner'
+import { CustomerPicker } from '@/components/customers/CustomerPicker'
+import { FormError } from '@/components/FormError'
+import { FormField } from '@/components/FormField'
+import { Button } from '@/components/ui/button'
+import { Dialog } from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
+import { Select } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import { WORK_ORDER_UNIT_LABELS } from '@/lib/work-order'
+import {
+  updateWorkOrderSchema,
+  type UpdateWorkOrderFormValues,
+} from '@/schemas/work-order.schema'
+import { workOrdersService } from '@/services/work-orders.service'
+import type { WorkOrder } from '@/types/work-order.types'
+import { WORK_ORDER_UNITS } from '@/types/work-order.types'
+
+interface EditWorkOrderDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  order: WorkOrder
+}
+
+/** Termin `<input type="date">` icin YYYY-MM-DD ister. */
+function toDateInput(iso: string): string {
+  return iso.slice(0, 10)
+}
+
+export function EditWorkOrderDialog({
+  open,
+  onOpenChange,
+  order,
+}: EditWorkOrderDialogProps) {
+  const queryClient = useQueryClient()
+
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    getValues,
+    formState: { errors },
+  } = useForm<UpdateWorkOrderFormValues>({
+    resolver: zodResolver(updateWorkOrderSchema),
+    defaultValues: {
+      // Serbest metinle acilmis eski kayitlarda cari bagi yok; secim zorunlu olur.
+      customerId: order.customerId ?? '',
+      customerName: order.customerName,
+      productName: order.productName,
+      quantity: order.quantity,
+      unit: order.unit,
+      dueDate: toDateInput(order.dueDate),
+      assigneeName: order.assigneeName ?? '',
+      note: order.note ?? '',
+    },
+  })
+
+  const updateMutation = useMutation({
+    mutationFn: (values: UpdateWorkOrderFormValues) =>
+      workOrdersService.update(order.id, {
+        customerId: values.customerId,
+        productName: values.productName,
+        quantity: values.quantity,
+        unit: values.unit,
+        dueDate: values.dueDate,
+        assigneeName: values.assigneeName || null,
+        note: values.note || null,
+      }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['work-orders', 'detail', order.id], updated)
+      void queryClient.invalidateQueries({ queryKey: ['work-orders'] })
+      toast.success('İş emri güncellendi')
+      onOpenChange(false)
+    },
+  })
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="İş emrini düzenle"
+      description={order.code}
+    >
+      <form
+        className="space-y-4"
+        onSubmit={handleSubmit((values) => updateMutation.mutate(values))}
+      >
+        <Controller
+          name="customerId"
+          control={control}
+          render={({ field }) => (
+            <CustomerPicker
+              id="edit-wo-customer"
+              value={
+                field.value
+                  ? { id: field.value, name: getValues('customerName') }
+                  : null
+              }
+              onChange={(customer) => {
+                field.onChange(customer?.id ?? '')
+                setValue('customerName', customer?.name ?? '', {
+                  shouldValidate: true,
+                })
+              }}
+              error={errors.customerId?.message ?? errors.customerName?.message}
+            />
+          )}
+        />
+        <Controller
+          name="productName"
+          control={control}
+          render={({ field }) => (
+            <FormField
+              {...field}
+              id="edit-wo-product"
+              label="Ürün"
+              error={errors.productName?.message}
+            />
+          )}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Controller
+            name="quantity"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                id="edit-wo-quantity"
+                label="Miktar"
+                type="number"
+                min={1}
+                error={errors.quantity?.message}
+              />
+            )}
+          />
+          <Controller
+            name="unit"
+            control={control}
+            render={({ field }) => (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="edit-wo-unit">Birim</Label>
+                <Select
+                  id="edit-wo-unit"
+                  value={field.value}
+                  onChange={(event) => field.onChange(event.target.value)}
+                >
+                  {WORK_ORDER_UNITS.map((unit) => (
+                    <option key={unit} value={unit}>
+                      {WORK_ORDER_UNIT_LABELS[unit]}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
+          />
+        </div>
+        <Controller
+          name="dueDate"
+          control={control}
+          render={({ field }) => (
+            <FormField
+              {...field}
+              id="edit-wo-due"
+              label="Termin"
+              type="date"
+              error={errors.dueDate?.message}
+            />
+          )}
+        />
+        <Controller
+          name="assigneeName"
+          control={control}
+          render={({ field }) => (
+            <FormField
+              {...field}
+              value={field.value ?? ''}
+              id="edit-wo-assignee"
+              label="Sorumlu (opsiyonel)"
+            />
+          )}
+        />
+        <Controller
+          name="note"
+          control={control}
+          render={({ field }) => (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="edit-wo-note">Not (opsiyonel)</Label>
+              <Textarea
+                id="edit-wo-note"
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                name={field.name}
+                ref={field.ref}
+                rows={3}
+              />
+            </div>
+          )}
+        />
+
+        <FormError error={updateMutation.error} />
+
+        <div className="flex justify-end gap-2 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
+            Vazgeç
+          </Button>
+          <Button type="submit" disabled={updateMutation.isPending}>
+            {updateMutation.isPending ? 'Kaydediliyor...' : 'Kaydet'}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}

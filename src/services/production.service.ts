@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/api'
+import type { Paginated } from '@/types/auth.types'
 import type {
   CreateProductionInput,
   ProductionJob,
@@ -9,8 +10,8 @@ import type {
 } from '@/types/production.types'
 
 export const productionService = {
-  async list(params: ProductionListParams = {}): Promise<ProductionJob[]> {
-    const response = await apiClient.get<ProductionJob[]>('/production', {
+  async list(params: ProductionListParams = {}): Promise<Paginated<ProductionJob>> {
+    const response = await apiClient.get<Paginated<ProductionJob>>('/production', {
       params,
     })
     return response.data

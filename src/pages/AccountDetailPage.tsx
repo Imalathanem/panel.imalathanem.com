@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ClipboardList } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { DetailActions } from '@/components/DetailActions'
 import { PageHeader } from '@/components/PageHeader'
+import { EditAccountDialog } from '@/components/accounts/EditAccountDialog'
 import { AddTransactionDialog } from '@/components/accounts/AddTransactionDialog'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -10,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { StatusChip } from '@/components/ui/status-chip'
 import { useAuth } from '@/hooks/useAuth'
 import { getApiErrorMessage } from '@/lib/api'
-import { canManageAccounts } from '@/lib/permissions'
+import { canManageAccounts, canManageTeam } from '@/lib/permissions'
 import {
   ACCOUNT_TONE_LABELS,
   ACCOUNT_TYPE_LABELS,
@@ -33,6 +35,7 @@ export function AccountDetailPage() {
   const { id = '' } = useParams()
   const { profile } = useAuth()
   const [txnOpen, setTxnOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
   const canManage = canManageAccounts(profile?.user.role)
 
   const detailQuery = useQuery({
@@ -86,11 +89,23 @@ export function AccountDetailPage() {
         }
         description={`${item.name} · ${ACCOUNT_TYPE_LABELS[item.type]}`}
         actions={
-          canManage ? (
-            <Button type="button" onClick={() => setTxnOpen(true)}>
-              Hareket ekle
-            </Button>
-          ) : null
+          <DetailActions
+            canEdit={canManage}
+            onEdit={() => setEditOpen(true)}
+            canDelete={canManageTeam(profile?.user.role)}
+            onDelete={() => accountsService.remove(item.id)}
+            backTo="/cari"
+            invalidateKey="accounts"
+            confirmTitle="Cariyi sil"
+            confirmDescription={`${item.name} silinecek. Geçmiş iş emirleri ve hareketler kayıtta kalır.`}
+            primary={
+              canManage ? (
+                <Button type="button" onClick={() => setTxnOpen(true)}>
+                  Hareket ekle
+                </Button>
+              ) : null
+            }
+          />
         }
       />
 
@@ -138,6 +153,12 @@ export function AccountDetailPage() {
 
       {item.type === 'musteri' ? <CustomerWorkOrders customerId={item.id} /> : null}
 
+      <EditAccountDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        account={item}
+      />
+
       <AddTransactionDialog
         open={txnOpen}
         onOpenChange={setTxnOpen}
@@ -151,7 +172,10 @@ export function AccountDetailPage() {
 function CustomerWorkOrders({ customerId }: { customerId: string }) {
   const ordersQuery = useQuery({
     queryKey: ['work-orders', 'list', { customerId }],
-    queryFn: () => workOrdersService.list({ customerId }),
+    queryFn: async () => {
+      const page = await workOrdersService.list({ customerId })
+      return page.items
+    },
   })
 
   return (

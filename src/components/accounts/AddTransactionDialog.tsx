@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { FormError } from '@/components/FormError'
@@ -49,6 +50,7 @@ export function AddTransactionDialog({
       queryClient.setQueryData(['accounts', 'detail', accountId], updated)
       void queryClient.invalidateQueries({ queryKey: ['accounts', 'list'] })
       void queryClient.invalidateQueries({ queryKey: ['accounts', 'stats'] })
+      toast.success('Hareket eklendi')
       reset({ type: 'tahsilat', amount: 1000, note: '' })
       onOpenChange(false)
     },

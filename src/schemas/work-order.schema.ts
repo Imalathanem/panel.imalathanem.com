@@ -15,3 +15,7 @@ export const createWorkOrderSchema = z.object({
 })
 
 export type CreateWorkOrderFormValues = z.infer<typeof createWorkOrderSchema>
+
+export const updateWorkOrderSchema = createWorkOrderSchema
+
+export type UpdateWorkOrderFormValues = z.infer<typeof updateWorkOrderSchema>

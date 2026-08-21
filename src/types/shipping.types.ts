@@ -43,6 +43,8 @@ export interface ShipmentStats {
 export type ShipmentSort = 'termin' | 'yeni' | 'durum'
 
 export interface ShipmentListParams {
+  page?: number
+  pageSize?: number
   search?: string
   customerId?: string
   workOrderId?: string

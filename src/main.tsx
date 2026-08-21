@@ -1,12 +1,26 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  MutationCache,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
+import { Toaster, toast } from 'sonner'
 import App from '@/App'
 import { AuthProvider } from '@/contexts/AuthContext'
+import { getApiErrorMessage } from '@/lib/api'
 import './index.css'
 
 const queryClient = new QueryClient({
+  // Hicbir mutation'in hatasi sessizce kaybolmasin: son cikis noktasi burasi.
+  // Diyalog icindeki formlar ayrica FormError ile satir ici hata gosterir —
+  // native <dialog> top-layer'da oldugu icin toast'lar altinda kalir.
+  mutationCache: new MutationCache({
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error))
+    },
+  }),
   defaultOptions: {
     queries: {
       retry: 1,
@@ -21,6 +35,7 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <AuthProvider>
           <App />
+          <Toaster position="bottom-right" richColors closeButton />
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>

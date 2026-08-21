@@ -47,6 +47,8 @@ export interface ProductionStats {
 export type ProductionSort = 'termin' | 'yeni' | 'durum'
 
 export interface ProductionListParams {
+  page?: number
+  pageSize?: number
   search?: string
   workOrderId?: string
   status?: ProductionStatus | 'hepsi'

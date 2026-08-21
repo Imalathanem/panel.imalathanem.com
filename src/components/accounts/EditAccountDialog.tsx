@@ -1,0 +1,146 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Controller, useForm } from 'react-hook-form'
+import { toast } from 'sonner'
+import { FormError } from '@/components/FormError'
+import { FormField } from '@/components/FormField'
+import { Button } from '@/components/ui/button'
+import { Dialog } from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
+import { Select } from '@/components/ui/select'
+import { ACCOUNT_TYPE_LABELS } from '@/lib/accounts'
+import {
+  updateAccountSchema,
+  type UpdateAccountFormValues,
+} from '@/schemas/account.schema'
+import { accountsService } from '@/services/accounts.service'
+import type { AccountParty } from '@/types/account.types'
+import { ACCOUNT_TYPES } from '@/types/account.types'
+
+interface EditAccountDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  account: AccountParty
+}
+
+export function EditAccountDialog({
+  open,
+  onOpenChange,
+  account,
+}: EditAccountDialogProps) {
+  const queryClient = useQueryClient()
+
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<UpdateAccountFormValues>({
+    resolver: zodResolver(updateAccountSchema),
+    defaultValues: {
+      name: account.name,
+      type: account.type,
+      phone: account.phone,
+      city: account.city,
+      note: account.note ?? '',
+    },
+  })
+
+  const updateMutation = useMutation({
+    mutationFn: (values: UpdateAccountFormValues) =>
+      accountsService.update(account.id, { ...values, note: values.note || null }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['accounts', 'detail', account.id], updated)
+      void queryClient.invalidateQueries({ queryKey: ['accounts'] })
+      toast.success('Cari güncellendi')
+      onOpenChange(false)
+    },
+  })
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Cariyi düzenle"
+      description={account.code}
+    >
+      <form
+        className="space-y-4"
+        onSubmit={handleSubmit((values) => updateMutation.mutate(values))}
+      >
+        <Controller
+          name="name"
+          control={control}
+          render={({ field }) => (
+            <FormField
+              {...field}
+              id="edit-acc-name"
+              label="Unvan"
+              error={errors.name?.message}
+            />
+          )}
+        />
+        <Controller
+          name="type"
+          control={control}
+          render={({ field }) => (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="edit-acc-type">Tip</Label>
+              <Select
+                id="edit-acc-type"
+                value={field.value}
+                onChange={(event) => field.onChange(event.target.value)}
+              >
+                {ACCOUNT_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {ACCOUNT_TYPE_LABELS[type]}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Controller
+            name="phone"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                id="edit-acc-phone"
+                label="Telefon"
+                error={errors.phone?.message}
+              />
+            )}
+          />
+          <Controller
+            name="city"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                id="edit-acc-city"
+                label="Şehir"
+                error={errors.city?.message}
+              />
+            )}
+          />
+        </div>
+
+        <FormError error={updateMutation.error} />
+
+        <div className="flex justify-end gap-2 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
+            Vazgeç
+          </Button>
+          <Button type="submit" disabled={updateMutation.isPending}>
+            {updateMutation.isPending ? 'Kaydediliyor...' : 'Kaydet'}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}

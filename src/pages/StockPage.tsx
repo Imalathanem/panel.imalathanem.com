@@ -3,6 +3,7 @@ import { Package, Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
+import { Pagination } from '@/components/ui/pagination'
 import { QueryState } from '@/components/QueryState'
 import { NewStockDialog } from '@/components/stock/NewStockDialog'
 import { Button } from '@/components/ui/button'
@@ -41,12 +42,23 @@ export function StockPage() {
   const [tone, setTone] = useState<ToneFilter>('hepsi')
   const [sort, setSort] = useState<StockSort>('yeni')
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [page, setPage] = useState(1)
   const debouncedSearch = useDebouncedValue(search, 250)
 
   const params = useMemo(
-    () => ({ search: debouncedSearch || undefined, tone, sort }),
-    [debouncedSearch, tone, sort],
+    () => ({
+      page, search: debouncedSearch || undefined, tone, sort }),
+    [debouncedSearch, tone, sort, page],
   )
+
+  // Filtre degisince listenin ortasinda kalmamak icin basa don.
+  // Render sirasinda duzeltme: effect ile setState cascading render yaratir.
+  const filterKey = `${debouncedSearch}|${tone}|${sort}`
+  const [lastFilterKey, setLastFilterKey] = useState(filterKey)
+  if (lastFilterKey !== filterKey) {
+    setLastFilterKey(filterKey)
+    setPage(1)
+  }
 
   const listQuery = useQuery({
     queryKey: ['stock', 'list', params],
@@ -125,7 +137,7 @@ export function StockPage() {
             ))}
           </div>
         }
-        isEmpty={(d) => d.length === 0}
+        isEmpty={(d) => d.items.length === 0}
         empty={
           <EmptyState
             icon={Package}
@@ -148,7 +160,7 @@ export function StockPage() {
           />
         }
       >
-        {(rows) => (
+        {({ items: rows }) => (
           <div className="overflow-hidden rounded-lg border bg-card">
             <Table>
               <TableHeader>
@@ -169,6 +181,15 @@ export function StockPage() {
           </div>
         )}
       </QueryState>
+
+      {listQuery.data ? (
+        <Pagination
+          page={listQuery.data.page}
+          pageSize={listQuery.data.pageSize}
+          total={listQuery.data.total}
+          onPageChange={setPage}
+        />
+      ) : null}
 
       <NewStockDialog open={dialogOpen} onOpenChange={setDialogOpen} />
     </div>

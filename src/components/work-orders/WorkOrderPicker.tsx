@@ -45,12 +45,14 @@ export function WorkOrderPicker({
 
   const listQuery = useQuery({
     queryKey: ['work-orders', 'picker', debouncedSearch],
-    queryFn: () =>
-      workOrdersService.list({
+    queryFn: async () => {
+      const page = await workOrdersService.list({
         search: debouncedSearch || undefined,
         sort: 'yeni',
         limit: 8,
-      }),
+      })
+      return page.items
+    },
     enabled: open,
   })
 

@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { FormError } from '@/components/FormError'
@@ -53,6 +54,7 @@ export function AddMemberDialog({
         password: '',
         role: availableRoles[0] ?? 'olcu',
       })
+      toast.success('Ekip üyesi eklendi')
       await queryClient.invalidateQueries({ queryKey: ['users'] })
       onOpenChange(false)
     },

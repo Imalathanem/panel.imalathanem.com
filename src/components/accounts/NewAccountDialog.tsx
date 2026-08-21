@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
@@ -90,6 +91,7 @@ export function NewAccountDialog({
         )
       }
       void queryClient.invalidateQueries({ queryKey: ['accounts'] })
+      toast.success('Cari oluşturuldu')
       reset()
       onOpenChange(false)
       navigate(`/cari/${created.id}`)

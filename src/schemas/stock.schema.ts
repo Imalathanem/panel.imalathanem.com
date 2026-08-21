@@ -22,3 +22,8 @@ export const adjustStockSchema = z.object({
 })
 
 export type AdjustStockFormValues = z.infer<typeof adjustStockSchema>
+
+/** Miktar burada yok: stok yalnizca hareket kaydiyla degisir. */
+export const updateStockSchema = createStockSchema.omit({ quantity: true })
+
+export type UpdateStockFormValues = z.infer<typeof updateStockSchema>

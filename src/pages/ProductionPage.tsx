@@ -3,6 +3,7 @@ import { Factory, Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
+import { Pagination } from '@/components/ui/pagination'
 import { QueryState } from '@/components/QueryState'
 import { NewProductionDialog } from '@/components/production/NewProductionDialog'
 import { Button } from '@/components/ui/button'
@@ -48,12 +49,23 @@ export function ProductionPage() {
   const [status, setStatus] = useState<StatusFilter>('hepsi')
   const [sort, setSort] = useState<ProductionSort>('yeni')
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [page, setPage] = useState(1)
   const debouncedSearch = useDebouncedValue(search, 250)
 
   const params = useMemo(
-    () => ({ search: debouncedSearch || undefined, status, sort }),
-    [debouncedSearch, status, sort],
+    () => ({
+      page, search: debouncedSearch || undefined, status, sort }),
+    [debouncedSearch, status, sort, page],
   )
+
+  // Filtre degisince listenin ortasinda kalmamak icin basa don.
+  // Render sirasinda duzeltme: effect ile setState cascading render yaratir.
+  const filterKey = `${debouncedSearch}|${status}|${sort}`
+  const [lastFilterKey, setLastFilterKey] = useState(filterKey)
+  if (lastFilterKey !== filterKey) {
+    setLastFilterKey(filterKey)
+    setPage(1)
+  }
 
   const listQuery = useQuery({
     queryKey: ['production', 'list', params],
@@ -158,7 +170,7 @@ export function ProductionPage() {
             ))}
           </div>
         }
-        isEmpty={(data) => data.length === 0}
+        isEmpty={(data) => data.items.length === 0}
         empty={
           hasActiveFilters ? (
             <EmptyState
@@ -192,7 +204,7 @@ export function ProductionPage() {
           )
         }
       >
-        {(jobs) => (
+        {({ items: jobs }) => (
           <>
             <div className="hidden overflow-hidden rounded-lg border border-border bg-card sm:block">
               <Table>
@@ -255,6 +267,15 @@ export function ProductionPage() {
           </>
         )}
       </QueryState>
+
+      {listQuery.data ? (
+        <Pagination
+          page={listQuery.data.page}
+          pageSize={listQuery.data.pageSize}
+          total={listQuery.data.total}
+          onPageChange={setPage}
+        />
+      ) : null}
 
       <NewProductionDialog open={dialogOpen} onOpenChange={setDialogOpen} />
     </div>

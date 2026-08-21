@@ -58,13 +58,15 @@ export function CustomerPicker({
 
   const listQuery = useQuery({
     queryKey: ['accounts', 'picker', debouncedSearch],
-    queryFn: () =>
-      accountsService.list({
+    queryFn: async () => {
+      const page = await accountsService.list({
         search: debouncedSearch || undefined,
         type: 'musteri',
         sort: 'ad',
         limit: 8,
-      }),
+      })
+      return page.items
+    },
     enabled: open && !creating,
   })
 

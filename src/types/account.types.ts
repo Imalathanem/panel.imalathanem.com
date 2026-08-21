@@ -40,6 +40,8 @@ export interface AccountStats {
 export type AccountSort = 'ad' | 'bakiye' | 'yeni'
 
 export interface AccountListParams {
+  page?: number
+  pageSize?: number
   search?: string
   tone?: AccountTone | 'hepsi'
   type?: AccountType | 'hepsi'

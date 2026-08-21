@@ -37,6 +37,8 @@ export interface StockStats {
 export type StockSort = 'ad' | 'miktar' | 'yeni'
 
 export interface StockListParams {
+  page?: number
+  pageSize?: number
   search?: string
   tone?: StockTone | 'hepsi'
   sort?: StockSort

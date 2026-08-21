@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
+import { DetailActions } from '@/components/DetailActions'
 import { PageHeader } from '@/components/PageHeader'
+import { EditWorkOrderDialog } from '@/components/work-orders/EditWorkOrderDialog'
 import { ProcessRail } from '@/components/process/ProcessRail'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -9,7 +13,7 @@ import { Meter } from '@/components/ui/meter'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusChip } from '@/components/ui/status-chip'
 import { useAuth } from '@/hooks/useAuth'
-import { canAdvanceWorkOrder } from '@/lib/permissions'
+import { canAdvanceWorkOrder, canCreateWorkOrder, canManageTeam } from '@/lib/permissions'
 import { PROCESS_STEP_LABELS, type ProcessStep } from '@/lib/process'
 import { getApiErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -47,6 +51,7 @@ export function WorkOrderDetailPage() {
       queryClient.setQueryData(['work-orders', 'detail', id], updated)
       void queryClient.invalidateQueries({ queryKey: ['work-orders', 'list'] })
       void queryClient.invalidateQueries({ queryKey: ['work-orders', 'stats'] })
+      toast.success(`Durum: ${WORK_ORDER_STATUS_LABELS[updated.status]}`)
     },
   })
 
@@ -78,6 +83,8 @@ export function WorkOrderDetailPage() {
     <DetailBody
       order={detailQuery.data}
       processSteps={processSteps}
+      canEdit={canCreateWorkOrder(profile?.user.role)}
+      canDelete={canManageTeam(profile?.user.role)}
       canAdvance={canAdvanceWorkOrder(profile?.user.role)}
       advancing={advanceMutation.isPending}
       onAdvance={() => {
@@ -91,16 +98,21 @@ export function WorkOrderDetailPage() {
 function DetailBody({
   order,
   processSteps,
+  canEdit,
+  canDelete,
   canAdvance,
   advancing,
   onAdvance,
 }: {
   order: WorkOrder
   processSteps: ProcessStep[]
+  canEdit: boolean
+  canDelete: boolean
   canAdvance: boolean
   advancing: boolean
   onAdvance: () => void
 }) {
+  const [editOpen, setEditOpen] = useState(false)
   const upcoming = nextStatus(order.status)
   const overdue = isOverdue(order.dueDate, order.status)
   const position = deriveStepPosition(
@@ -131,14 +143,32 @@ function DetailBody({
         }
         description={`${order.customerName} · ${order.productName}`}
         actions={
-          canAdvance && upcoming ? (
-            <Button type="button" onClick={onAdvance} disabled={advancing}>
-              {advancing
-                ? 'Güncelleniyor...'
-                : (NEXT_STATUS_ACTION_LABELS[order.status] ?? 'İlerlet')}
-            </Button>
-          ) : null
+          <DetailActions
+            canEdit={canEdit}
+            onEdit={() => setEditOpen(true)}
+            canDelete={canDelete}
+            onDelete={() => workOrdersService.remove(order.id)}
+            backTo="/is-emirleri"
+            invalidateKey="work-orders"
+            confirmTitle="İş emrini sil"
+            confirmDescription={`${order.code} silinecek. Bağlı üretim ve sevkiyat kayıtları kalır.`}
+            primary={
+              canAdvance && upcoming ? (
+                <Button type="button" onClick={onAdvance} disabled={advancing}>
+                  {advancing
+                    ? 'Güncelleniyor...'
+                    : (NEXT_STATUS_ACTION_LABELS[order.status] ?? 'İlerlet')}
+                </Button>
+              ) : null
+            }
+          />
         }
+      />
+
+      <EditWorkOrderDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        order={order}
       />
 
       <Meter value={order.progress} className="h-2" />

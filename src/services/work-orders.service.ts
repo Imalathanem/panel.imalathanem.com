@@ -1,10 +1,12 @@
 import { apiClient } from '@/lib/api'
+import type { Paginated } from '@/types/auth.types'
 import type {
   CreateWorkOrderInput,
   WorkOrder,
   WorkOrderListParams,
   WorkOrderStats,
   WorkOrderStatus,
+  UpdateWorkOrderInput,
 } from '@/types/work-order.types'
 
 /**
@@ -12,7 +14,7 @@ import type {
  * Mock store artık kullanılmıyor.
  */
 export const workOrdersService = {
-  async list(params: WorkOrderListParams = {}): Promise<WorkOrder[]> {
+  async list(params: WorkOrderListParams = {}): Promise<Paginated<WorkOrder>> {
     const query: Record<string, string | number> = {}
 
     if (params.search) query.search = params.search
@@ -21,10 +23,13 @@ export const workOrdersService = {
     } else if (params.status === 'hepsi') {
       query.status = 'hepsi'
     }
+    if (params.customerId) query.customerId = params.customerId
     if (params.sort) query.sort = params.sort
     if (params.limit !== undefined) query.limit = params.limit
+    if (params.page !== undefined) query.page = params.page
+    if (params.pageSize !== undefined) query.pageSize = params.pageSize
 
-    const response = await apiClient.get<WorkOrder[]>('/work-orders', {
+    const response = await apiClient.get<Paginated<WorkOrder>>('/work-orders', {
       params: query,
     })
     return response.data
@@ -42,6 +47,29 @@ export const workOrdersService = {
 
   async create(payload: CreateWorkOrderInput): Promise<WorkOrder> {
     const response = await apiClient.post<WorkOrder>('/work-orders', payload)
+    return response.data
+  },
+
+  async update(
+    id: string,
+    payload: UpdateWorkOrderInput,
+  ): Promise<WorkOrder> {
+    const response = await apiClient.patch<WorkOrder>(
+      `/work-orders/${id}`,
+      payload,
+    )
+    return response.data
+  },
+
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`/work-orders/${id}`)
+  },
+
+  async addNote(id: string, message: string): Promise<WorkOrder> {
+    const response = await apiClient.post<WorkOrder>(
+      `/work-orders/${id}/notes`,
+      { message },
+    )
     return response.data
   },
 

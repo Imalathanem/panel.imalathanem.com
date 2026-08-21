@@ -1,14 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
+import { DetailActions } from '@/components/DetailActions'
 import { PageHeader } from '@/components/PageHeader'
+import { EditShipmentDialog } from '@/components/shipping/EditShipmentDialog'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusChip } from '@/components/ui/status-chip'
 import { useAuth } from '@/hooks/useAuth'
 import { getApiErrorMessage } from '@/lib/api'
-import { canAdvanceShipment } from '@/lib/permissions'
+import { canAdvanceShipment, canCreateShipment, canManageTeam } from '@/lib/permissions'
 import {
   formatDateTimeTr,
   formatDateTr,
@@ -26,6 +30,7 @@ export function ShippingDetailPage() {
   const { id = '' } = useParams()
   const { profile } = useAuth()
   const queryClient = useQueryClient()
+  const [editOpen, setEditOpen] = useState(false)
 
   const detailQuery = useQuery({
     queryKey: ['shipments', 'detail', id],
@@ -40,6 +45,7 @@ export function ShippingDetailPage() {
       queryClient.setQueryData(['shipments', 'detail', id], updated)
       void queryClient.invalidateQueries({ queryKey: ['shipments', 'list'] })
       void queryClient.invalidateQueries({ queryKey: ['shipments', 'stats'] })
+      toast.success(`Durum: ${SHIPMENT_STATUS_LABELS[updated.status]}`)
     },
   })
 
@@ -92,18 +98,36 @@ export function ShippingDetailPage() {
         }
         description={item.customerName}
         actions={
-          canAdvance && upcoming ? (
-            <Button
-              type="button"
-              disabled={advanceMutation.isPending}
-              onClick={() => advanceMutation.mutate(upcoming)}
-            >
-              {advanceMutation.isPending
-                ? 'Güncelleniyor...'
-                : (NEXT_SHIPMENT_ACTION_LABELS[item.status] ?? 'İlerlet')}
-            </Button>
-          ) : null
+          <DetailActions
+            canEdit={canCreateShipment(profile?.user.role)}
+            onEdit={() => setEditOpen(true)}
+            canDelete={canManageTeam(profile?.user.role)}
+            onDelete={() => shippingService.remove(item.id)}
+            backTo="/sevkiyat"
+            invalidateKey="shipments"
+            confirmTitle="Sevkiyatı sil"
+            confirmDescription={`${item.code} silinecek. Bağlı iş emri etkilenmez.`}
+            primary={
+              canAdvance && upcoming ? (
+                <Button
+                  type="button"
+                  disabled={advanceMutation.isPending}
+                  onClick={() => advanceMutation.mutate(upcoming)}
+                >
+                  {advanceMutation.isPending
+                    ? 'Güncelleniyor...'
+                    : (NEXT_SHIPMENT_ACTION_LABELS[item.status] ?? 'İlerlet')}
+                </Button>
+              ) : null
+            }
+          />
         }
+      />
+
+      <EditShipmentDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        shipment={item}
       />
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">

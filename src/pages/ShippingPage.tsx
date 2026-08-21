@@ -3,6 +3,7 @@ import { Plus, Search, Truck } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
+import { Pagination } from '@/components/ui/pagination'
 import { QueryState } from '@/components/QueryState'
 import { NewShipmentDialog } from '@/components/shipping/NewShipmentDialog'
 import { Button } from '@/components/ui/button'
@@ -46,12 +47,23 @@ export function ShippingPage() {
   const [status, setStatus] = useState<StatusFilter>('hepsi')
   const [sort, setSort] = useState<ShipmentSort>('yeni')
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [page, setPage] = useState(1)
   const debouncedSearch = useDebouncedValue(search, 250)
 
   const params = useMemo(
-    () => ({ search: debouncedSearch || undefined, status, sort }),
-    [debouncedSearch, status, sort],
+    () => ({
+      page, search: debouncedSearch || undefined, status, sort }),
+    [debouncedSearch, status, sort, page],
   )
+
+  // Filtre degisince listenin ortasinda kalmamak icin basa don.
+  // Render sirasinda duzeltme: effect ile setState cascading render yaratir.
+  const filterKey = `${debouncedSearch}|${status}|${sort}`
+  const [lastFilterKey, setLastFilterKey] = useState(filterKey)
+  if (lastFilterKey !== filterKey) {
+    setLastFilterKey(filterKey)
+    setPage(1)
+  }
 
   const listQuery = useQuery({
     queryKey: ['shipments', 'list', params],
@@ -134,7 +146,7 @@ export function ShippingPage() {
             ))}
           </div>
         }
-        isEmpty={(d) => d.length === 0}
+        isEmpty={(d) => d.items.length === 0}
         empty={
           <EmptyState
             icon={Truck}
@@ -157,7 +169,7 @@ export function ShippingPage() {
           />
         }
       >
-        {(items) => (
+        {({ items: rows }) => (
           <>
             <div className="hidden overflow-hidden rounded-lg border bg-card sm:block">
               <Table>
@@ -171,14 +183,14 @@ export function ShippingPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {items.map((item) => (
+                  {rows.map((item) => (
                     <Row key={item.id} item={item} />
                   ))}
                 </TableBody>
               </Table>
             </div>
             <ul className="flex flex-col gap-3 sm:hidden">
-              {items.map((item) => (
+              {rows.map((item) => (
                 <li key={item.id}>
                   <Link
                     to={`/sevkiyat/${item.id}`}
@@ -200,6 +212,15 @@ export function ShippingPage() {
           </>
         )}
       </QueryState>
+
+      {listQuery.data ? (
+        <Pagination
+          page={listQuery.data.page}
+          pageSize={listQuery.data.pageSize}
+          total={listQuery.data.total}
+          onPageChange={setPage}
+        />
+      ) : null}
 
       <NewShipmentDialog open={dialogOpen} onOpenChange={setDialogOpen} />
     </div>

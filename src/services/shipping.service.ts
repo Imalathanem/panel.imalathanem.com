@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/api'
+import type { Paginated } from '@/types/auth.types'
 import type {
   CreateShipmentInput,
   Shipment,
@@ -10,8 +11,8 @@ import type {
 } from '@/types/shipping.types'
 
 export const shippingService = {
-  async list(params: ShipmentListParams = {}): Promise<Shipment[]> {
-    const response = await apiClient.get<Shipment[]>('/shipping', { params })
+  async list(params: ShipmentListParams = {}): Promise<Paginated<Shipment>> {
+    const response = await apiClient.get<Paginated<Shipment>>('/shipping', { params })
     return response.data
   },
 

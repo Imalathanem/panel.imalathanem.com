@@ -14,3 +14,13 @@ export const createShipmentSchema = z.object({
 })
 
 export type CreateShipmentFormValues = z.infer<typeof createShipmentSchema>
+
+/** Musteri ve is emri bagi sonradan degistirilmez. */
+export const updateShipmentSchema = createShipmentSchema.omit({
+  customerId: true,
+  customerName: true,
+  workOrderId: true,
+  workOrderCode: true,
+})
+
+export type UpdateShipmentFormValues = z.infer<typeof updateShipmentSchema>

@@ -20,3 +20,7 @@ export const addTransactionSchema = z.object({
 })
 
 export type AddTransactionFormValues = z.infer<typeof addTransactionSchema>
+
+export const updateAccountSchema = createAccountSchema
+
+export type UpdateAccountFormValues = z.infer<typeof updateAccountSchema>

@@ -48,6 +48,8 @@ export interface WorkOrderStats {
 export type WorkOrderSort = 'termin' | 'yeni' | 'durum'
 
 export interface WorkOrderListParams {
+  page?: number
+  pageSize?: number
   search?: string
   customerId?: string
   status?: WorkOrderStatus | 'hepsi'
@@ -62,6 +64,16 @@ export interface CreateWorkOrderInput {
   quantity: number
   unit: WorkOrderUnit
   dueDate: string
+  assigneeName?: string | null
+  note?: string | null
+}
+
+export interface UpdateWorkOrderInput {
+  customerId?: string
+  productName?: string
+  quantity?: number
+  unit?: WorkOrderUnit
+  dueDate?: string
   assigneeName?: string | null
   note?: string | null
 }

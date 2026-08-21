@@ -3,6 +3,7 @@ import { Plus, Search, Wallet } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
+import { Pagination } from '@/components/ui/pagination'
 import { QueryState } from '@/components/QueryState'
 import { NewAccountDialog } from '@/components/accounts/NewAccountDialog'
 import { Button } from '@/components/ui/button'
@@ -45,12 +46,23 @@ export function AccountsPage() {
   const [tone, setTone] = useState<ToneFilter>('hepsi')
   const [sort, setSort] = useState<AccountSort>('yeni')
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [page, setPage] = useState(1)
   const debouncedSearch = useDebouncedValue(search, 250)
 
   const params = useMemo(
-    () => ({ search: debouncedSearch || undefined, tone, sort }),
-    [debouncedSearch, tone, sort],
+    () => ({
+      page, search: debouncedSearch || undefined, tone, sort }),
+    [debouncedSearch, tone, sort, page],
   )
+
+  // Filtre degisince listenin ortasinda kalmamak icin basa don.
+  // Render sirasinda duzeltme: effect ile setState cascading render yaratir.
+  const filterKey = `${debouncedSearch}|${tone}|${sort}`
+  const [lastFilterKey, setLastFilterKey] = useState(filterKey)
+  if (lastFilterKey !== filterKey) {
+    setLastFilterKey(filterKey)
+    setPage(1)
+  }
 
   const listQuery = useQuery({
     queryKey: ['accounts', 'list', params],
@@ -129,7 +141,7 @@ export function AccountsPage() {
             ))}
           </div>
         }
-        isEmpty={(d) => d.length === 0}
+        isEmpty={(d) => d.items.length === 0}
         empty={
           <EmptyState
             icon={Wallet}
@@ -152,7 +164,7 @@ export function AccountsPage() {
           />
         }
       >
-        {(rows) => (
+        {({ items: rows }) => (
           <div className="overflow-hidden rounded-lg border bg-card">
             <Table>
               <TableHeader>
@@ -173,6 +185,15 @@ export function AccountsPage() {
           </div>
         )}
       </QueryState>
+
+      {listQuery.data ? (
+        <Pagination
+          page={listQuery.data.page}
+          pageSize={listQuery.data.pageSize}
+          total={listQuery.data.total}
+          onPageChange={setPage}
+        />
+      ) : null}
 
       <NewAccountDialog open={dialogOpen} onOpenChange={setDialogOpen} />
     </div>

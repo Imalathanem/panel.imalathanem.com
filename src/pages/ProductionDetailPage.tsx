@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
+import { DetailActions } from '@/components/DetailActions'
 import { PageHeader } from '@/components/PageHeader'
+import { EditProductionDialog } from '@/components/production/EditProductionDialog'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Meter } from '@/components/ui/meter'
@@ -9,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { StatusChip } from '@/components/ui/status-chip'
 import { useAuth } from '@/hooks/useAuth'
 import { getApiErrorMessage } from '@/lib/api'
-import { canAdvanceProduction } from '@/lib/permissions'
+import { canAdvanceProduction, canCreateProduction, canManageTeam } from '@/lib/permissions'
 import {
   formatDateTimeTr,
   formatDateTr,
@@ -43,6 +47,7 @@ export function ProductionDetailPage() {
       queryClient.setQueryData(['production', 'detail', id], updated)
       void queryClient.invalidateQueries({ queryKey: ['production', 'list'] })
       void queryClient.invalidateQueries({ queryKey: ['production', 'stats'] })
+      toast.success(`Durum: ${PRODUCTION_STATUS_LABELS[updated.status]}`)
     },
   })
 
@@ -73,6 +78,8 @@ export function ProductionDetailPage() {
   return (
     <DetailBody
       job={detailQuery.data}
+      canEdit={canCreateProduction(profile?.user.role)}
+      canDelete={canManageTeam(profile?.user.role)}
       canAdvance={canAdvanceProduction(profile?.user.role)}
       advancing={advanceMutation.isPending}
       onAdvance={() => {
@@ -85,15 +92,20 @@ export function ProductionDetailPage() {
 
 function DetailBody({
   job,
+  canEdit,
+  canDelete,
   canAdvance,
   advancing,
   onAdvance,
 }: {
   job: ProductionJob
+  canEdit: boolean
+  canDelete: boolean
   canAdvance: boolean
   advancing: boolean
   onAdvance: () => void
 }) {
+  const [editOpen, setEditOpen] = useState(false)
   const upcoming = nextProductionStatus(job.status)
   const overdue = isOverdue(job.dueDate, job.status)
 
@@ -119,14 +131,32 @@ function DetailBody({
         }
         description={job.productName}
         actions={
-          canAdvance && upcoming ? (
-            <Button type="button" onClick={onAdvance} disabled={advancing}>
-              {advancing
-                ? 'Güncelleniyor...'
-                : (NEXT_PRODUCTION_ACTION_LABELS[job.status] ?? 'İlerlet')}
-            </Button>
-          ) : null
+          <DetailActions
+            canEdit={canEdit}
+            onEdit={() => setEditOpen(true)}
+            canDelete={canDelete}
+            onDelete={() => productionService.remove(job.id)}
+            backTo="/uretim"
+            invalidateKey="production"
+            confirmTitle="Üretim emrini sil"
+            confirmDescription={`${job.code} silinecek. Bağlı iş emri etkilenmez.`}
+            primary={
+              canAdvance && upcoming ? (
+                <Button type="button" onClick={onAdvance} disabled={advancing}>
+                  {advancing
+                    ? 'Güncelleniyor...'
+                    : (NEXT_PRODUCTION_ACTION_LABELS[job.status] ?? 'İlerlet')}
+                </Button>
+              ) : null
+            }
+          />
         }
+      />
+
+      <EditProductionDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        job={job}
       />
 
       <Meter value={job.progress} className="h-2" />

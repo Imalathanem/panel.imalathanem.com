@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
@@ -102,6 +103,7 @@ export function NewProductionDialog({
       }
       void queryClient.invalidateQueries({ queryKey: ['production', 'stats'] })
       void queryClient.invalidateQueries({ queryKey: ['production', 'list'] })
+      toast.success('Üretim emri oluşturuldu')
       reset()
       onOpenChange(false)
       navigate(`/uretim/${created.id}`)

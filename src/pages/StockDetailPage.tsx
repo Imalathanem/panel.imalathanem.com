@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { DetailActions } from '@/components/DetailActions'
 import { PageHeader } from '@/components/PageHeader'
+import { EditStockDialog } from '@/components/stock/EditStockDialog'
 import { AdjustStockDialog } from '@/components/stock/AdjustStockDialog'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -10,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { StatusChip } from '@/components/ui/status-chip'
 import { useAuth } from '@/hooks/useAuth'
 import { getApiErrorMessage } from '@/lib/api'
-import { canManageStock } from '@/lib/permissions'
+import { canManageStock, canManageTeam } from '@/lib/permissions'
 import {
   formatDateTimeTr,
   formatQuantity,
@@ -26,6 +28,7 @@ export function StockDetailPage() {
   const { id = '' } = useParams()
   const { profile } = useAuth()
   const [adjustOpen, setAdjustOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
   const canManage = canManageStock(profile?.user.role)
 
   const detailQuery = useQuery({
@@ -79,11 +82,23 @@ export function StockDetailPage() {
         }
         description={item.name}
         actions={
-          canManage ? (
-            <Button type="button" onClick={() => setAdjustOpen(true)}>
-              Stok hareketi
-            </Button>
-          ) : null
+          <DetailActions
+            canEdit={canManage}
+            onEdit={() => setEditOpen(true)}
+            canDelete={canManageTeam(profile?.user.role)}
+            onDelete={() => stockService.remove(item.id)}
+            backTo="/stok"
+            invalidateKey="stock"
+            confirmTitle="Stok kartını sil"
+            confirmDescription={`${item.name} silinecek. Geçmiş hareketler kayıtta kalır.`}
+            primary={
+              canManage ? (
+                <Button type="button" onClick={() => setAdjustOpen(true)}>
+                  Stok hareketi
+                </Button>
+              ) : null
+            }
+          />
         }
       />
 
@@ -135,6 +150,12 @@ export function StockDetailPage() {
           </ul>
         </section>
       </div>
+
+      <EditStockDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        item={item}
+      />
 
       <AdjustStockDialog
         open={adjustOpen}

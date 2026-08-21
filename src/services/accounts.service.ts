@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/api'
+import type { Paginated } from '@/types/auth.types'
 import type {
   AccountListParams,
   AccountParty,
@@ -9,8 +10,8 @@ import type {
 } from '@/types/account.types'
 
 export const accountsService = {
-  async list(params: AccountListParams = {}): Promise<AccountParty[]> {
-    const response = await apiClient.get<AccountParty[]>('/customers', {
+  async list(params: AccountListParams = {}): Promise<Paginated<AccountParty>> {
+    const response = await apiClient.get<Paginated<AccountParty>>('/customers', {
       params,
     })
     return response.data

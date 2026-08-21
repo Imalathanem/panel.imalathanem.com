@@ -44,7 +44,10 @@ export function DashboardPage() {
 
   const recentQuery = useQuery({
     queryKey: ['work-orders', 'list', { limit: 5, sort: 'yeni' }],
-    queryFn: () => workOrdersService.list({ limit: 5, sort: 'yeni' }),
+    queryFn: async () => {
+      const page = await workOrdersService.list({ limit: 5, sort: 'yeni' })
+      return page.items
+    },
   })
 
   const stepCounts = buildStepCounts(processSteps, recentQuery.data ?? [])

@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/api'
+import type { Paginated } from '@/types/auth.types'
 import type {
   AdjustStockInput,
   CreateStockInput,
@@ -9,8 +10,8 @@ import type {
 } from '@/types/stock.types'
 
 export const stockService = {
-  async list(params: StockListParams = {}): Promise<StockItem[]> {
-    const response = await apiClient.get<StockItem[]>('/stock', { params })
+  async list(params: StockListParams = {}): Promise<Paginated<StockItem>> {
+    const response = await apiClient.get<Paginated<StockItem>>('/stock', { params })
     return response.data
   },
 

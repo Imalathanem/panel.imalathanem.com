@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
@@ -110,6 +111,7 @@ export function NewShipmentDialog({
       }
       void queryClient.invalidateQueries({ queryKey: ['shipments', 'stats'] })
       void queryClient.invalidateQueries({ queryKey: ['shipments', 'list'] })
+      toast.success('Sevkiyat oluşturuldu')
       reset()
       onOpenChange(false)
       navigate(`/sevkiyat/${created.id}`)

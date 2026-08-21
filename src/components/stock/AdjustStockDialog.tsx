@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { FormError } from '@/components/FormError'
@@ -47,6 +48,7 @@ export function AdjustStockDialog({
       queryClient.setQueryData(['stock', 'detail', stockId], updated)
       void queryClient.invalidateQueries({ queryKey: ['stock', 'list'] })
       void queryClient.invalidateQueries({ queryKey: ['stock', 'stats'] })
+      toast.success('Stok hareketi kaydedildi')
       reset({ type: 'giris', quantity: 1, note: '' })
       onOpenChange(false)
     },
