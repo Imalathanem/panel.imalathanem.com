@@ -1,0 +1,117 @@
+import type { ProcessStep } from '@/lib/process'
+import type {
+  WorkOrderStatus,
+  WorkOrderUnit,
+} from '@/types/work-order.types'
+
+export const WORK_ORDER_STATUS_LABELS: Record<WorkOrderStatus, string> = {
+  bekliyor: 'Bekliyor',
+  uretimde: 'Üretimde',
+  sevkiyatta: 'Sevkiyatta',
+  tamamlandi: 'Tamamlandı',
+}
+
+export const STATUS_TONE: Record<
+  WorkOrderStatus,
+  'wait' | 'run' | 'ship' | 'ok'
+> = {
+  bekliyor: 'wait',
+  uretimde: 'run',
+  sevkiyatta: 'ship',
+  tamamlandi: 'ok',
+}
+
+export const WORK_ORDER_UNIT_LABELS: Record<WorkOrderUnit, string> = {
+  adet: 'adet',
+  kg: 'kg',
+  metre: 'metre',
+  takim: 'takım',
+}
+
+export const NEXT_STATUS_ACTION_LABELS: Partial<
+  Record<WorkOrderStatus, string>
+> = {
+  bekliyor: 'Üretime gönder',
+  uretimde: 'Sevkiyatı başlat',
+  sevkiyatta: 'Tamamla',
+}
+
+const STATUS_FLOW: WorkOrderStatus[] = [
+  'bekliyor',
+  'uretimde',
+  'sevkiyatta',
+  'tamamlandi',
+]
+
+export function nextStatus(status: WorkOrderStatus): WorkOrderStatus | null {
+  const index = STATUS_FLOW.indexOf(status)
+  if (index < 0 || index >= STATUS_FLOW.length - 1) return null
+  return STATUS_FLOW[index + 1] ?? null
+}
+
+export function formatDateTr(iso: string): string {
+  return new Intl.DateTimeFormat('tr-TR', {
+    day: 'numeric',
+    month: 'short',
+  }).format(new Date(iso))
+}
+
+export function formatDateTimeTr(iso: string): string {
+  return new Intl.DateTimeFormat('tr-TR', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso))
+}
+
+export function formatQuantity(value: number): string {
+  return new Intl.NumberFormat('tr-TR').format(value)
+}
+
+export function isOverdue(dueDate: string, status: WorkOrderStatus): boolean {
+  if (status === 'tamamlandi') return false
+  const due = new Date(dueDate)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  due.setHours(0, 0, 0, 0)
+  return due < today
+}
+
+export interface StepPosition {
+  currentStep: ProcessStep | null
+  completedSteps: ProcessStep[]
+}
+
+/**
+ * Seed org'un processSteps'ini bilmez; timeline konumu render anında türetilir.
+ * bekliyor → ilk adım; tamamlandi → hepsi tamam; aksi halde progress oranına göre.
+ */
+export function deriveStepPosition(
+  steps: ProcessStep[],
+  status: WorkOrderStatus,
+  progress: number,
+): StepPosition {
+  if (steps.length === 0) {
+    return { currentStep: null, completedSteps: [] }
+  }
+
+  if (status === 'tamamlandi') {
+    return { currentStep: null, completedSteps: [...steps] }
+  }
+
+  if (status === 'bekliyor') {
+    return { currentStep: steps[0] ?? null, completedSteps: [] }
+  }
+
+  const ratio = Math.min(Math.max(progress, 0), 100) / 100
+  const index = Math.min(
+    Math.floor(ratio * steps.length),
+    steps.length - 1,
+  )
+
+  return {
+    currentStep: steps[index] ?? null,
+    completedSteps: steps.slice(0, index),
+  }
+}

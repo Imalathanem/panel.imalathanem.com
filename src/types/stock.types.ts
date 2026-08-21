@@ -1,0 +1,60 @@
+export const STOCK_UNITS = ['adet', 'kg', 'metre', 'takim'] as const
+
+export type StockUnit = (typeof STOCK_UNITS)[number]
+
+export type StockTone = 'yeterli' | 'kritik' | 'tukendi'
+
+export interface StockMovement {
+  id: string
+  at: string
+  actorName: string
+  type: 'giris' | 'cikis' | 'created'
+  quantity: number
+  message: string
+}
+
+export interface StockItem {
+  id: string
+  code: string
+  name: string
+  sku: string
+  quantity: number
+  unit: StockUnit
+  minLevel: number
+  location: string
+  createdAt: string
+  updatedAt: string
+  note: string | null
+  movements: StockMovement[]
+}
+
+export interface StockStats {
+  total: number
+  critical: number
+  empty: number
+}
+
+export type StockSort = 'ad' | 'miktar' | 'yeni'
+
+export interface StockListParams {
+  search?: string
+  tone?: StockTone | 'hepsi'
+  sort?: StockSort
+  limit?: number
+}
+
+export interface CreateStockInput {
+  name: string
+  sku: string
+  quantity: number
+  unit: StockUnit
+  minLevel: number
+  location: string
+  note?: string | null
+}
+
+export interface AdjustStockInput {
+  type: 'giris' | 'cikis'
+  quantity: number
+  note?: string | null
+}

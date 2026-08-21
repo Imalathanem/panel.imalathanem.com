@@ -1,0 +1,222 @@
+@import './fonts.css';
+@import 'tailwindcss';
+
+@theme inline {
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo,
+    Consolas, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
+  --color-status-wait: var(--status-wait);
+  --color-status-wait-text: var(--status-wait-text);
+  --color-status-run: var(--status-run);
+  --color-status-run-text: var(--status-run-text);
+  --color-status-ship: var(--status-ship);
+  --color-status-ship-text: var(--status-ship-text);
+  --color-status-ok: var(--status-ok);
+  --color-status-ok-text: var(--status-ok-text);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  --radius: 0.6rem;
+  --stagger: 55ms;
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Marka — imalathanem.com/src/styles/global.css ile birebir */
+  --brand: #d65a1f;
+  --brand-dark: #b84a18;
+
+  --background: #f4f1ea;
+  --foreground: #12141a;
+  --card: #fdfcfa;
+  --card-foreground: #12141a;
+  --popover: #fdfcfa;
+  --popover-foreground: #12141a;
+
+  /* Bakır dolgu rengidir. Açık zeminde küçük metin için --brand-dark kullan. */
+  --primary: #d65a1f;
+  --primary-foreground: #ffffff;
+
+  --secondary: #ebe6dc;
+  --secondary-foreground: #12141a;
+
+  --muted: #f2f0ec;
+  --muted-foreground: #5c6570;
+
+  --accent: #ebe6dc;
+  --accent-foreground: #12141a;
+
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+
+  --border: #dcd6ca;
+  --input: #dcd6ca;
+  --ring: #d65a1f;
+
+  --sidebar: #f2f0ec;
+  --sidebar-foreground: #12141a;
+  --sidebar-accent: #f7e6dc;
+  --sidebar-accent-foreground: #b84a18;
+  --sidebar-border: #dcd6ca;
+  --sidebar-ring: #d65a1f;
+
+  /* Durum: --status-* nokta/kenarlık/dolgu, --status-*-text etiket metni */
+  --status-wait: #7a8390;
+  --status-wait-text: #5c6570;
+  --status-run: #c07c12;
+  --status-run-text: #8f5c0e;
+  --status-ship: #35608f;
+  --status-ship-text: #35608f;
+  --status-ok: #2f7d4f;
+  --status-ok-text: #2a7047;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@utility mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@utility grid-paper {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+@utility animate-enter {
+  animation: enter 320ms var(--ease-out-soft) both;
+}
+
+@utility stagger-children {
+  & > * {
+    animation: enter 320ms var(--ease-out-soft) both;
+  }
+
+  & > *:nth-child(1) {
+    animation-delay: calc(var(--stagger) * 0);
+  }
+
+  & > *:nth-child(2) {
+    animation-delay: calc(var(--stagger) * 1);
+  }
+
+  & > *:nth-child(3) {
+    animation-delay: calc(var(--stagger) * 2);
+  }
+
+  & > *:nth-child(4) {
+    animation-delay: calc(var(--stagger) * 3);
+  }
+
+  & > *:nth-child(5) {
+    animation-delay: calc(var(--stagger) * 4);
+  }
+
+  & > *:nth-child(6) {
+    animation-delay: calc(var(--stagger) * 5);
+  }
+
+  & > *:nth-child(7) {
+    animation-delay: calc(var(--stagger) * 6);
+  }
+
+  & > *:nth-child(8) {
+    animation-delay: calc(var(--stagger) * 7);
+  }
+}
+
+* {
+  box-sizing: border-box;
+  border-color: var(--border);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  background-color: var(--background);
+  color: var(--foreground);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+dialog[open] {
+  animation: dialog-enter 240ms var(--ease-out-soft) both;
+}
+
+dialog::backdrop {
+  background: rgb(18 20 26 / 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
