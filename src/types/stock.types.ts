@@ -58,3 +58,12 @@ export interface AdjustStockInput {
   quantity: number
   note?: string | null
 }
+
+export interface UpdateStockInput {
+  name?: string
+  sku?: string
+  unit?: StockUnit
+  minLevel?: number
+  location?: string
+  note?: string | null
+}
