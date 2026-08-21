@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { DetailActions } from '@/components/DetailActions'
 import { EntityAuditTrail } from '@/components/audit/EntityAuditTrail'
+import { FileAttachments } from '@/components/files/FileAttachments'
 import { PageHeader } from '@/components/PageHeader'
 import { EditStockDialog } from '@/components/stock/EditStockDialog'
 import { AdjustStockDialog } from '@/components/stock/AdjustStockDialog'
@@ -151,6 +152,12 @@ export function StockDetailPage() {
           </ul>
         </section>
       </div>
+
+      <FileAttachments
+        ownerEntity="stock"
+        ownerId={item.id}
+        canManage={canManage}
+      />
 
       <EntityAuditTrail entity="stock" entityId={item.id} />
 

@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { DetailActions } from '@/components/DetailActions'
 import { EntityAuditTrail } from '@/components/audit/EntityAuditTrail'
+import { FileAttachments } from '@/components/files/FileAttachments'
 import { PageHeader } from '@/components/PageHeader'
 import { EditProductionDialog } from '@/components/production/EditProductionDialog'
 import { Button } from '@/components/ui/button'
@@ -152,6 +153,12 @@ function DetailBody({
             }
           />
         }
+      />
+
+      <FileAttachments
+        ownerEntity="production"
+        ownerId={job.id}
+        canManage={canEdit}
       />
 
       <EntityAuditTrail entity="production" entityId={job.id} />

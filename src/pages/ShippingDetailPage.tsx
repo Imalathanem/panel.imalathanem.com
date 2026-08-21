@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { DetailActions } from '@/components/DetailActions'
 import { EntityAuditTrail } from '@/components/audit/EntityAuditTrail'
+import { FileAttachments } from '@/components/files/FileAttachments'
 import { PageHeader } from '@/components/PageHeader'
 import { EditShipmentDialog } from '@/components/shipping/EditShipmentDialog'
 import { Button } from '@/components/ui/button'
@@ -123,6 +124,12 @@ export function ShippingDetailPage() {
             }
           />
         }
+      />
+
+      <FileAttachments
+        ownerEntity="shipment"
+        ownerId={item.id}
+        canManage={canCreateShipment(profile?.user.role)}
       />
 
       <EntityAuditTrail entity="shipment" entityId={item.id} />

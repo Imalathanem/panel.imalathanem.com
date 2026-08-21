@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { DetailActions } from '@/components/DetailActions'
 import { EntityAuditTrail } from '@/components/audit/EntityAuditTrail'
+import { FileAttachments } from '@/components/files/FileAttachments'
 import { PageHeader } from '@/components/PageHeader'
 import { EditAccountDialog } from '@/components/accounts/EditAccountDialog'
 import { AddTransactionDialog } from '@/components/accounts/AddTransactionDialog'
@@ -153,6 +154,12 @@ export function AccountDetailPage() {
       </div>
 
       {item.type === 'musteri' ? <CustomerWorkOrders customerId={item.id} /> : null}
+
+      <FileAttachments
+        ownerEntity="customer"
+        ownerId={item.id}
+        canManage={canManage}
+      />
 
       <EntityAuditTrail entity="customer" entityId={item.id} />
 
