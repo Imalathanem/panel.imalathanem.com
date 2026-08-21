@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { AlertTriangle, Package, Plus, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { formatMoneyTr } from '@/lib/accounts'
 import { useAuth } from '@/hooks/useAuth'
 import { canCreateWorkOrder } from '@/lib/permissions'
 import {
@@ -28,6 +29,7 @@ import {
   WORK_ORDER_STATUS_LABELS,
 } from '@/lib/work-order'
 import { cn } from '@/lib/utils'
+import { reportsService } from '@/services/reports.service'
 import { workOrdersService } from '@/services/work-orders.service'
 import type { ProcessStep } from '@/lib/process'
 
@@ -48,6 +50,12 @@ export function DashboardPage() {
       const page = await workOrdersService.list({ limit: 5, sort: 'yeni' })
       return page.items
     },
+  })
+
+  // Gecikme ve kritik stok is emri stats'inda yok; rapor ozetinden gelir.
+  const summaryQuery = useQuery({
+    queryKey: ['reports', 'summary', {}],
+    queryFn: () => reportsService.getSummary(),
   })
 
   const stepCounts = buildStepCounts(processSteps, recentQuery.data ?? [])
@@ -90,6 +98,34 @@ export function DashboardPage() {
           </dl>
         )}
       </QueryState>
+
+      {summaryQuery.data ? (
+        <dl className="grid gap-3 sm:grid-cols-3">
+          <StatTile
+            label="Geciken iş emri"
+            value={summaryQuery.data.workOrders.overdue}
+            icon={AlertTriangle}
+            hint="Termini geçmiş, açık"
+          />
+          <StatTile
+            label="Kritik stok"
+            value={
+              summaryQuery.data.stock.criticalCount +
+              summaryQuery.data.stock.emptyCount
+            }
+            icon={Package}
+            hint={`${summaryQuery.data.stock.emptyCount} kalem tükendi`}
+          />
+          <StatTile
+            label="Net alacak"
+            value={formatMoneyTr(
+              summaryQuery.data.customers.receivable -
+                summaryQuery.data.customers.payable,
+            )}
+            icon={Wallet}
+          />
+        </dl>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <section className="rounded-lg border border-border bg-card p-5">

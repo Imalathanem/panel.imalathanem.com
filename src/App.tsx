@@ -8,6 +8,7 @@ import { OnboardingPage } from '@/pages/OnboardingPage'
 import { ProductionDetailPage } from '@/pages/ProductionDetailPage'
 import { ProductionPage } from '@/pages/ProductionPage'
 import { RegisterPage } from '@/pages/RegisterPage'
+import { ReportsPage } from '@/pages/ReportsPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { ShippingDetailPage } from '@/pages/ShippingDetailPage'
 import { ShippingPage } from '@/pages/ShippingPage'
@@ -40,6 +41,7 @@ function App() {
           <Route path="/stok/:id" element={<StockDetailPage />} />
           <Route path="/cari" element={<AccountsPage />} />
           <Route path="/cari/:id" element={<AccountDetailPage />} />
+          <Route path="/rapor" element={<ReportsPage />} />
           <Route element={<OwnerRoute />}>
             <Route path="/ekip" element={<TeamPage />} />
             <Route path="/ayarlar" element={<SettingsPage />} />

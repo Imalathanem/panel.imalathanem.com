@@ -27,14 +27,13 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/sevkiyat', label: 'Sevkiyat', icon: Truck },
   { to: '/stok', label: 'Stok', icon: Package },
   { to: '/cari', label: 'Cari', icon: Wallet },
+  { to: '/rapor', label: 'Rapor', icon: BarChart3 },
   { to: '/ekip', label: 'Ekip', icon: Users, roles: ['owner'] },
   { to: '/ayarlar', label: 'Ayarlar', icon: Settings, roles: ['owner'] },
 ]
 
 /** Henüz açılmamış alanlar. Menüde pasif görünürler, rota açmazlar. */
-export const SOON_ITEMS: { label: string; icon: LucideIcon }[] = [
-  { label: 'Rapor', icon: BarChart3 },
-]
+export const SOON_ITEMS: { label: string; icon: LucideIcon }[] = []
 
 export function visibleNavItems(role: UserRole | undefined): NavItem[] {
   return NAV_ITEMS.filter(

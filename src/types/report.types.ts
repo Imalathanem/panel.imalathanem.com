@@ -1,0 +1,65 @@
+import type { ProductionStatus } from '@/types/production.types'
+import type { ShipmentStatus } from '@/types/shipping.types'
+import type { WorkOrderStatus } from '@/types/work-order.types'
+
+export interface CountByKey<T extends string> {
+  key: T
+  count: number
+}
+
+export interface MonthlyCount {
+  /** YYYY-MM */
+  month: string
+  count: number
+}
+
+export interface CriticalStockRow {
+  id: string
+  code: string
+  name: string
+  quantity: number
+  minLevel: number
+  unit: string
+}
+
+export interface CustomerBalanceRow {
+  id: string
+  code: string
+  name: string
+  balance: number
+}
+
+export interface ReportSummary {
+  range: { from: string; to: string }
+  workOrders: {
+    total: number
+    byStatus: CountByKey<WorkOrderStatus>[]
+    byMonth: MonthlyCount[]
+    avgCompletionDays: number | null
+    overdue: number
+  }
+  production: {
+    total: number
+    byStatus: CountByKey<ProductionStatus>[]
+  }
+  shipping: {
+    total: number
+    byStatus: CountByKey<ShipmentStatus>[]
+  }
+  stock: {
+    total: number
+    criticalCount: number
+    emptyCount: number
+    critical: CriticalStockRow[]
+  }
+  customers: {
+    receivable: number
+    payable: number
+    topDebtors: CustomerBalanceRow[]
+  }
+}
+
+export interface ReportRangeParams {
+  from?: string
+  to?: string
+}
