@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { DetailActions } from '@/components/DetailActions'
+import { EntityAuditTrail } from '@/components/audit/EntityAuditTrail'
 import { PageHeader } from '@/components/PageHeader'
 import { EditWorkOrderDialog } from '@/components/work-orders/EditWorkOrderDialog'
 import { ProcessRail } from '@/components/process/ProcessRail'
@@ -281,6 +282,8 @@ function DetailBody({
           </section>
         </div>
       </div>
+
+      <EntityAuditTrail entity="work_order" entityId={order.id} />
     </div>
   )
 }

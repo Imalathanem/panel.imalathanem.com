@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/layout/AppShell'
 import { AccountDetailPage } from '@/pages/AccountDetailPage'
 import { AccountsPage } from '@/pages/AccountsPage'
+import { AuditPage } from '@/pages/AuditPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { OnboardingPage } from '@/pages/OnboardingPage'
@@ -43,6 +44,7 @@ function App() {
           <Route path="/cari/:id" element={<AccountDetailPage />} />
           <Route path="/rapor" element={<ReportsPage />} />
           <Route element={<OwnerRoute />}>
+            <Route path="/denetim" element={<AuditPage />} />
             <Route path="/ekip" element={<TeamPage />} />
             <Route path="/ayarlar" element={<SettingsPage />} />
           </Route>

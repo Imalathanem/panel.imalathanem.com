@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { DetailActions } from '@/components/DetailActions'
+import { EntityAuditTrail } from '@/components/audit/EntityAuditTrail'
 import { PageHeader } from '@/components/PageHeader'
 import { EditStockDialog } from '@/components/stock/EditStockDialog'
 import { AdjustStockDialog } from '@/components/stock/AdjustStockDialog'
@@ -150,6 +151,8 @@ export function StockDetailPage() {
           </ul>
         </section>
       </div>
+
+      <EntityAuditTrail entity="stock" entityId={item.id} />
 
       <EditStockDialog
         open={editOpen}

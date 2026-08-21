@@ -1,0 +1,57 @@
+import type { AuditAction, AuditEntity } from '@/types/audit.types'
+
+export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
+  create: 'Oluşturma',
+  update: 'Güncelleme',
+  delete: 'Silme',
+  status: 'Durum değişikliği',
+  movement: 'Stok hareketi',
+  transaction: 'Cari hareketi',
+  note: 'Not',
+  upload: 'Dosya',
+}
+
+export const AUDIT_ENTITY_LABELS: Record<AuditEntity, string> = {
+  customer: 'Cari',
+  work_order: 'İş emri',
+  stock: 'Stok',
+  production: 'Üretim',
+  shipment: 'Sevkiyat',
+  user: 'Ekip',
+  organization: 'Organizasyon',
+  file: 'Dosya',
+}
+
+/** Silme ve durum degisikligi goz cikarmali; digerleri sakin kalsin. */
+export const AUDIT_ACTION_TONE: Record<
+  AuditAction,
+  'wait' | 'run' | 'ship' | 'ok'
+> = {
+  create: 'ok',
+  update: 'ship',
+  delete: 'run',
+  status: 'ship',
+  movement: 'wait',
+  transaction: 'wait',
+  note: 'wait',
+  upload: 'wait',
+}
+
+/** Kaydin ait oldugu panel sayfasi; yoksa link verilmez. */
+export function auditEntityPath(
+  entity: AuditEntity,
+  entityId: string | null,
+): string | null {
+  if (!entityId) return null
+
+  const base: Partial<Record<AuditEntity, string>> = {
+    customer: '/cari',
+    work_order: '/is-emirleri',
+    stock: '/stok',
+    production: '/uretim',
+    shipment: '/sevkiyat',
+  }
+
+  const prefix = base[entity]
+  return prefix ? `${prefix}/${entityId}` : null
+}

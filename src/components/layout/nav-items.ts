@@ -4,6 +4,7 @@ import {
   Factory,
   LayoutDashboard,
   Package,
+  ScrollText,
   Settings,
   Truck,
   Users,
@@ -29,6 +30,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/cari', label: 'Cari', icon: Wallet },
   { to: '/rapor', label: 'Rapor', icon: BarChart3 },
   { to: '/ekip', label: 'Ekip', icon: Users, roles: ['owner'] },
+  { to: '/denetim', label: 'Denetim', icon: ScrollText, roles: ['owner'] },
   { to: '/ayarlar', label: 'Ayarlar', icon: Settings, roles: ['owner'] },
 ]
 

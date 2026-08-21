@@ -3,6 +3,7 @@ import { ArrowLeft, ClipboardList } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { DetailActions } from '@/components/DetailActions'
+import { EntityAuditTrail } from '@/components/audit/EntityAuditTrail'
 import { PageHeader } from '@/components/PageHeader'
 import { EditAccountDialog } from '@/components/accounts/EditAccountDialog'
 import { AddTransactionDialog } from '@/components/accounts/AddTransactionDialog'
@@ -152,6 +153,8 @@ export function AccountDetailPage() {
       </div>
 
       {item.type === 'musteri' ? <CustomerWorkOrders customerId={item.id} /> : null}
+
+      <EntityAuditTrail entity="customer" entityId={item.id} />
 
       <EditAccountDialog
         open={editOpen}
