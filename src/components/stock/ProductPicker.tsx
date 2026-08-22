@@ -1,44 +1,46 @@
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, ChevronDown, Plus, Search, X } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
-import { Controller, useForm, useWatch } from 'react-hook-form'
-import { FormError } from '@/components/FormError'
-import { FormField } from '@/components/FormField'
-import { UnitPicker } from '@/components/stock/UnitPicker'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
-import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { useOnClickOutside } from '@/hooks/useOnClickOutside'
-import { STOCK_UNIT_LABELS } from '@/lib/stock'
-import { cn } from '@/lib/utils'
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, ChevronDown, Plus, Search, X } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { FormError } from "@/components/FormError";
+import { FormField } from "@/components/FormField";
+import { UnitPicker } from "@/components/stock/UnitPicker";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/hooks/useAuth";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useOnClickOutside } from "@/hooks/useOnClickOutside";
+import { canManageStock } from "@/lib/permissions";
+import { STOCK_UNIT_LABELS } from "@/lib/stock";
+import { cn } from "@/lib/utils";
 import {
   createStockSchema,
   type CreateStockFormValues,
-} from '@/schemas/stock.schema'
-import { stockService } from '@/services/stock.service'
-import type { StockItem, StockUnit } from '@/types/stock.types'
+} from "@/schemas/stock.schema";
+import { stockService } from "@/services/stock.service";
+import type { StockItem, StockUnit } from "@/types/stock.types";
 
 export interface PickedProduct {
-  id: string
-  name: string
+  id: string;
+  name: string;
   /** Bu ürünün iş emrinde seçilebileceği birimler. */
-  units: StockUnit[]
+  units: StockUnit[];
 }
 
 interface ProductPickerProps {
-  id?: string
-  label?: string
-  value: PickedProduct | null
-  onChange: (product: PickedProduct | null) => void
-  error?: string
+  id?: string;
+  label?: string;
+  value: PickedProduct | null;
+  onChange: (product: PickedProduct | null) => void;
+  error?: string;
   /**
    * Serbest metinle açılmış eski kayıtlarda stok kartı yok ama ürün adı var.
    * Seçici boş görünmesin diye mevcut ad burada gösterilir.
    */
-  legacyName?: string
+  legacyName?: string;
 }
 
 /**
@@ -47,48 +49,51 @@ interface ProductPickerProps {
  * seçilen kartın tanımlı birimleriyle sınırlanır.
  */
 export function ProductPicker({
-  id = 'product-picker',
-  label = 'Ürün',
+  id = "product-picker",
+  label = "Ürün",
   value,
   onChange,
   error,
   legacyName,
 }: ProductPickerProps) {
-  const [open, setOpen] = useState(false)
-  const [search, setSearch] = useState('')
-  const [creating, setCreating] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [creating, setCreating] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const debouncedSearch = useDebouncedValue(search, 250);
+  const { profile } = useAuth();
+  // Stok karti acmak owner/usta yetkisi; teklif rolu yalnizca secim yapar.
+  const canCreate = canManageStock(profile?.user.role);
 
   const close = useCallback(() => {
-    setOpen(false)
-    setCreating(false)
-  }, [])
+    setOpen(false);
+    setCreating(false);
+  }, []);
 
-  useOnClickOutside(containerRef, close, open)
+  useOnClickOutside(containerRef, close, open);
 
   const listQuery = useQuery({
-    queryKey: ['stock', 'picker', debouncedSearch],
+    queryKey: ["stock", "picker", debouncedSearch],
     queryFn: async () => {
       const page = await stockService.list({
         search: debouncedSearch || undefined,
-        sort: 'ad',
+        sort: "ad",
         limit: 8,
-      })
-      return page.items
+      });
+      return page.items;
     },
     enabled: open && !creating,
-  })
+  });
 
   const select = (item: StockItem) => {
     onChange({
       id: item.id,
       name: item.name,
       units: item.units.length ? item.units : [item.unit],
-    })
-    setSearch('')
-    close()
-  }
+    });
+    setSearch("");
+    close();
+  };
 
   return (
     <div className="flex flex-col gap-2" ref={containerRef}>
@@ -103,8 +108,8 @@ export function ProductPicker({
             size="icon"
             aria-label="Ürün seçimini temizle"
             onClick={() => {
-              onChange(null)
-              setOpen(true)
+              onChange(null);
+              setOpen(true);
             }}
           >
             <X className="size-4" />
@@ -120,8 +125,8 @@ export function ProductPicker({
             id={id}
             value={search}
             onChange={(event) => {
-              setSearch(event.target.value)
-              setOpen(true)
+              setSearch(event.target.value);
+              setOpen(true);
             }}
             onFocus={() => setOpen(true)}
             placeholder="Stoktan ürün ara veya yeni ekle…"
@@ -149,6 +154,7 @@ export function ProductPicker({
             <ProductOptions
               query={listQuery}
               search={search}
+              canCreate={canCreate}
               onSelect={select}
               onCreate={() => setCreating(true)}
             />
@@ -169,19 +175,21 @@ export function ProductPicker({
         </p>
       ) : null}
     </div>
-  )
+  );
 }
 
 function ProductOptions({
   query,
   search,
+  canCreate,
   onSelect,
   onCreate,
 }: {
-  query: ReturnType<typeof useQuery<StockItem[]>>
-  search: string
-  onSelect: (item: StockItem) => void
-  onCreate: () => void
+  query: ReturnType<typeof useQuery<StockItem[]>>;
+  search: string;
+  canCreate: boolean;
+  onSelect: (item: StockItem) => void;
+  onCreate: () => void;
 }) {
   if (query.isPending) {
     return (
@@ -189,29 +197,29 @@ function ProductOptions({
         <Skeleton className="h-8 w-full" />
         <Skeleton className="h-8 w-full" />
       </div>
-    )
+    );
   }
 
-  const items = query.data ?? []
+  const items = query.data ?? [];
 
   return (
     <ul className="max-h-56 overflow-y-auto">
       {items.map((item) => {
-        const units = item.units.length ? item.units : [item.unit]
+        const units = item.units.length ? item.units : [item.unit];
         return (
           <li key={item.id}>
             <button
               type="button"
               onClick={() => onSelect(item)}
               className={cn(
-                'flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm',
-                'hover:bg-accent/60',
+                "flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm",
+                "hover:bg-accent/60",
               )}
             >
               <span className="min-w-0">
                 <span className="block truncate">{item.name}</span>
                 <span className="block truncate text-xs text-muted-foreground">
-                  {units.map((unit) => STOCK_UNIT_LABELS[unit]).join(' · ')}
+                  {units.map((unit) => STOCK_UNIT_LABELS[unit]).join(" · ")}
                 </span>
               </span>
               <span className="mono shrink-0 text-xs text-muted-foreground">
@@ -219,7 +227,7 @@ function ProductOptions({
               </span>
             </button>
           </li>
-        )
+        );
       })}
 
       {items.length === 0 ? (
@@ -228,20 +236,24 @@ function ProductOptions({
         </li>
       ) : null}
 
-      <li className="mt-1 border-t border-border pt-1">
-        <button
-          type="button"
-          onClick={onCreate}
-          className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm font-medium text-brand-dark hover:bg-accent/60"
-        >
-          <Plus className="size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">
-            {search.trim() ? `“${search.trim()}” adıyla yeni ürün` : 'Yeni ürün'}
-          </span>
-        </button>
-      </li>
+      {canCreate ? (
+        <li className="mt-1 border-t border-border pt-1">
+          <button
+            type="button"
+            onClick={onCreate}
+            className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm font-medium text-brand-dark hover:bg-accent/60"
+          >
+            <Plus className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {search.trim()
+                ? `“${search.trim()}” adıyla yeni ürün`
+                : "Yeni ürün"}
+            </span>
+          </button>
+        </li>
+      ) : null}
     </ul>
-  )
+  );
 }
 
 function InlineProductForm({
@@ -249,11 +261,11 @@ function InlineProductForm({
   onCancel,
   onCreated,
 }: {
-  initialName: string
-  onCancel: () => void
-  onCreated: (item: StockItem) => void
+  initialName: string;
+  onCancel: () => void;
+  onCreated: (item: StockItem) => void;
 }) {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
 
   const {
     control,
@@ -264,28 +276,28 @@ function InlineProductForm({
     resolver: zodResolver(createStockSchema),
     defaultValues: {
       name: initialName.trim(),
-      sku: '',
+      sku: "",
       quantity: 0,
-      unit: 'adet',
-      units: ['adet'],
+      unit: "adet",
+      units: ["adet"],
       minLevel: 0,
-      location: '',
-      note: '',
+      location: "",
+      note: "",
     },
-  })
+  });
 
   // watch() yerine useWatch: watch'in dondurdugu fonksiyon memoize edilemedigi
   // icin React Compiler bilesenin tamamini optimizasyon disi birakiyor.
-  const units = useWatch({ control, name: 'units' })
-  const unit = useWatch({ control, name: 'unit' })
+  const units = useWatch({ control, name: "units" });
+  const unit = useWatch({ control, name: "unit" });
 
   const createMutation = useMutation({
     mutationFn: stockService.create,
     onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: ['stock'] })
-      onCreated(created)
+      void queryClient.invalidateQueries({ queryKey: ["stock"] });
+      onCreated(created);
     },
-  })
+  });
 
   return (
     <div className="space-y-3 p-2">
@@ -323,9 +335,11 @@ function InlineProductForm({
         units={units}
         unit={unit}
         onUnitsChange={(units) =>
-          setValue('units', units, { shouldValidate: true })
+          setValue("units", units, { shouldValidate: true })
         }
-        onUnitChange={(unit) => setValue('unit', unit, { shouldValidate: true })}
+        onUnitChange={(unit) =>
+          setValue("unit", unit, { shouldValidate: true })
+        }
         unitsError={errors.units?.message}
         unitError={errors.unit?.message}
       />
@@ -349,15 +363,15 @@ function InlineProductForm({
               unit: values.unit,
               units: values.units,
               minLevel: 0,
-              location: '',
+              location: "",
               note: null,
             }),
           )}
         >
           <Check className="mr-1 size-4" aria-hidden="true" />
-          {createMutation.isPending ? 'Kaydediliyor...' : 'Kaydet ve seç'}
+          {createMutation.isPending ? "Kaydediliyor..." : "Kaydet ve seç"}
         </Button>
       </div>
     </div>
-  )
+  );
 }

@@ -48,6 +48,9 @@ interface QuoteSectionProps {
  * Bir iş emrine birden fazla teklif girilir, biri onaylanır ve iş o teklifle
  * yürür. Aynı anda yalnızca tek teklif onaylı olabilir — yeni bir teklif
  * onaylandığında öncekisi reddedilmiş sayılmaz, beklemeye döner.
+ *
+ * Teklifler her role görünür; canManage yalnızca ekleme ve karar
+ * düğmelerini denetler.
  */
 export function QuoteSection({ order, canManage }: QuoteSectionProps) {
   const [adding, setAdding] = useState(false)

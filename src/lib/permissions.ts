@@ -36,7 +36,10 @@ export function canManageStock(role: UserRole | undefined): boolean {
   return role === 'owner' || role === 'usta'
 }
 
-/** Teklif girisi ve karari: fiyat bilgisi ustaya/sofore acilmaz. */
+/**
+ * Teklif girme ve karar verme yetkisi. Teklifler her role görünür (okuma),
+ * yalnızca ekleme ve onay/red bu rollerle sınırlı.
+ */
 export function canManageQuotes(role: UserRole | undefined): boolean {
   return role === 'owner' || role === 'teklif'
 }

@@ -26,6 +26,11 @@ vi.mock('@/services/accounts.service', () => ({
   accountsService: { create: vi.fn(), list: vi.fn() },
 }))
 
+// ProductPicker, stok karti acma yetkisini rolden okur; testte sahip rolu.
+vi.mock('@/hooks/useAuth', () => ({
+  useAuth: () => ({ profile: { user: { role: 'owner' } } }),
+}))
+
 const STOCK_ITEM = {
   id: 'st1',
   code: 'SK-0001',
