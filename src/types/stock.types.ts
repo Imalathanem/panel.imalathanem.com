@@ -1,4 +1,4 @@
-export const STOCK_UNITS = ['adet', 'kg', 'metre', 'takim'] as const
+export const STOCK_UNITS = ['adet', 'kg', 'metre', 'metrekare', 'takim'] as const
 
 export type StockUnit = (typeof STOCK_UNITS)[number]
 
@@ -19,7 +19,13 @@ export interface StockItem {
   name: string
   sku: string
   quantity: number
+  /** Stok takip birimi: quantity her zaman bu birimden. */
   unit: StockUnit
+  /**
+   * Ürünün iş emrinde seçilebileceği birimler. Bir ürün hem metre hem m²
+   * olarak sipariş edilebilir; miktar dönüşümü yapılmaz.
+   */
+  units: StockUnit[]
   minLevel: number
   location: string
   createdAt: string
@@ -50,6 +56,7 @@ export interface CreateStockInput {
   sku: string
   quantity: number
   unit: StockUnit
+  units: StockUnit[]
   minLevel: number
   location: string
   note?: string | null
@@ -65,6 +72,7 @@ export interface UpdateStockInput {
   name?: string
   sku?: string
   unit?: StockUnit
+  units?: StockUnit[]
   minLevel?: number
   location?: string
   note?: string | null

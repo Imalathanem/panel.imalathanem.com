@@ -8,6 +8,7 @@ import { EntityAuditTrail } from '@/components/audit/EntityAuditTrail'
 import { FileAttachments } from '@/components/files/FileAttachments'
 import { PageHeader } from '@/components/PageHeader'
 import { AddNoteForm } from '@/components/work-orders/AddNoteForm'
+import { QuoteSection } from '@/components/work-orders/QuoteSection'
 import { EditWorkOrderDialog } from '@/components/work-orders/EditWorkOrderDialog'
 import { ProcessRail } from '@/components/process/ProcessRail'
 import { Button } from '@/components/ui/button'
@@ -16,7 +17,12 @@ import { Meter } from '@/components/ui/meter'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusChip } from '@/components/ui/status-chip'
 import { useAuth } from '@/hooks/useAuth'
-import { canAdvanceWorkOrder, canCreateWorkOrder, canManageTeam } from '@/lib/permissions'
+import {
+  canAdvanceWorkOrder,
+  canCreateWorkOrder,
+  canManageQuotes,
+  canManageTeam,
+} from '@/lib/permissions'
 import { PROCESS_STEP_LABELS, type ProcessStep } from '@/lib/process'
 import { getApiErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -87,6 +93,7 @@ export function WorkOrderDetailPage() {
       order={detailQuery.data}
       processSteps={processSteps}
       canEdit={canCreateWorkOrder(profile?.user.role)}
+      canManageQuotes={canManageQuotes(profile?.user.role)}
       canDelete={canManageTeam(profile?.user.role)}
       canAdvance={canAdvanceWorkOrder(profile?.user.role)}
       advancing={advanceMutation.isPending}
@@ -102,6 +109,7 @@ function DetailBody({
   order,
   processSteps,
   canEdit,
+  canManageQuotes: canQuote,
   canDelete,
   canAdvance,
   advancing,
@@ -110,6 +118,7 @@ function DetailBody({
   order: WorkOrder
   processSteps: ProcessStep[]
   canEdit: boolean
+  canManageQuotes: boolean
   canDelete: boolean
   canAdvance: boolean
   advancing: boolean
@@ -188,7 +197,12 @@ function DetailBody({
               /* Cari karttan seçilmişse karta gider; serbest metin kayıtlarda link yok. */
               href={order.customerId ? `/cari/${order.customerId}` : undefined}
             />
-            <DetailItem label="Ürün" value={order.productName} />
+            <DetailItem
+              label="Ürün"
+              value={order.productName}
+              /* Stoktan seçilmişse karta gider; serbest metin kayıtlarda link yok. */
+              href={order.productId ? `/stok/${order.productId}` : undefined}
+            />
             <DetailItem
               label="Miktar"
               value={`${formatQuantity(order.quantity)} ${WORK_ORDER_UNIT_LABELS[order.unit]}`}
@@ -287,6 +301,8 @@ function DetailBody({
           </section>
         </div>
       </div>
+
+      <QuoteSection order={order} canManage={canQuote} />
 
       <FileAttachments
         ownerEntity="work_order"

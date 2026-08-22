@@ -41,6 +41,8 @@ export function EditAccountDialog({
       type: account.type,
       phone: account.phone,
       city: account.city,
+      address: account.address,
+      taxNumber: account.taxNumber,
       note: account.note ?? '',
     },
   })
@@ -74,7 +76,7 @@ export function EditAccountDialog({
             <FormField
               {...field}
               id="edit-acc-name"
-              label="Unvan"
+              label="Ad soyad / unvan"
               error={errors.name?.message}
             />
           )}
@@ -106,8 +108,9 @@ export function EditAccountDialog({
             render={({ field }) => (
               <FormField
                 {...field}
+                value={field.value ?? ''}
                 id="edit-acc-phone"
-                label="Telefon"
+                label="Telefon (opsiyonel)"
                 error={errors.phone?.message}
               />
             )}
@@ -118,13 +121,41 @@ export function EditAccountDialog({
             render={({ field }) => (
               <FormField
                 {...field}
+                value={field.value ?? ''}
                 id="edit-acc-city"
-                label="Şehir"
+                label="Şehir (opsiyonel)"
                 error={errors.city?.message}
               />
             )}
           />
         </div>
+        <Controller
+          name="address"
+          control={control}
+          render={({ field }) => (
+            <FormField
+              {...field}
+              value={field.value ?? ''}
+              id="edit-acc-address"
+              label="Adres (opsiyonel)"
+              error={errors.address?.message}
+            />
+          )}
+        />
+        <Controller
+          name="taxNumber"
+          control={control}
+          render={({ field }) => (
+            <FormField
+              {...field}
+              value={field.value ?? ''}
+              id="edit-acc-tax-number"
+              label="VKN / TC kimlik no (opsiyonel)"
+              inputMode="numeric"
+              error={errors.taxNumber?.message}
+            />
+          )}
+        />
 
         <FormError error={updateMutation.error} />
 

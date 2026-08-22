@@ -124,6 +124,10 @@ export function AccountDetailPage() {
             <Item label="Tip" value={ACCOUNT_TYPE_LABELS[item.type]} />
             <Item label="Telefon" value={item.phone} mono />
             <Item label="Şehir" value={item.city} />
+            <Item label="VKN / TC kimlik no" value={item.taxNumber} mono />
+            <div className="sm:col-span-2">
+              <Item label="Adres" value={item.address} />
+            </div>
             {item.note ? (
               <div className="sm:col-span-2">
                 <Item label="Not" value={item.note} />
@@ -268,8 +272,15 @@ function Item({
       <dt className="text-[0.6875rem] font-bold tracking-[0.1em] text-muted-foreground uppercase">
         {label}
       </dt>
-      <dd className={cn('mt-0.5 text-sm font-medium', mono && 'mono')}>
-        {value}
+      {/* Alanlarin cogu opsiyonel: bos deger tire ile ve soluk gosterilir. */}
+      <dd
+        className={cn(
+          'mt-0.5 text-sm font-medium',
+          mono && value && 'mono',
+          !value && 'text-muted-foreground',
+        )}
+      >
+        {value || '—'}
       </dd>
     </div>
   )

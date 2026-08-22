@@ -21,10 +21,24 @@ export const STATUS_TONE: Record<
   tamamlandi: 'ok',
 }
 
+/**
+ * Teklif tutarı kuruş dahil yazılır. Cari bakiyesindeki gibi yuvarlamak
+ * teklifte yanıltıcı olur: 18.750,50 TL'yi 18.751 TL göstermek fiyatı değiştirir.
+ */
+export function formatQuoteAmountTr(value: number): string {
+  return new Intl.NumberFormat('tr-TR', {
+    style: 'currency',
+    currency: 'TRY',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value)
+}
+
 export const WORK_ORDER_UNIT_LABELS: Record<WorkOrderUnit, string> = {
   adet: 'adet',
   kg: 'kg',
   metre: 'metre',
+  metrekare: 'm²',
   takim: 'takım',
 }
 

@@ -7,9 +7,11 @@ import {
   rollbackOptimistic,
 } from '@/lib/optimistic'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { CustomerPicker } from '@/components/customers/CustomerPicker'
+import { ProductPicker } from '@/components/stock/ProductPicker'
 import { FormError } from '@/components/FormError'
 import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
@@ -23,7 +25,8 @@ import {
   type CreateWorkOrderFormValues,
 } from '@/schemas/work-order.schema'
 import { workOrdersService } from '@/services/work-orders.service'
-import type { WorkOrder } from '@/types/work-order.types'
+import type { StockUnit } from '@/types/stock.types'
+import type { WorkOrder, WorkOrderUnit } from '@/types/work-order.types'
 import { WORK_ORDER_UNITS } from '@/types/work-order.types'
 
 interface NewWorkOrderDialogProps {
@@ -37,6 +40,8 @@ export function NewWorkOrderDialog({
 }: NewWorkOrderDialogProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  // Seçilen ürünün birimleri; ürün seçilmeden önce tüm birimler listelenir.
+  const [productUnits, setProductUnits] = useState<StockUnit[] | null>(null)
 
   const {
     control,
@@ -50,6 +55,7 @@ export function NewWorkOrderDialog({
     defaultValues: {
       customerId: '',
       customerName: '',
+      productId: '',
       productName: '',
       quantity: 1,
       unit: 'adet',
@@ -68,7 +74,8 @@ export function NewWorkOrderDialog({
         code: 'İE-…-••••',
         customerId: payload.customerId ?? null,
         customerName: payload.customerName ?? '',
-        productName: payload.productName,
+        productId: payload.productId ?? null,
+        productName: payload.productName ?? '',
         quantity: payload.quantity,
         unit: payload.unit,
         status: 'bekliyor',
@@ -78,6 +85,9 @@ export function NewWorkOrderDialog({
         updatedAt: new Date().toISOString(),
         assigneeName: payload.assigneeName ?? null,
         note: payload.note ?? null,
+        quotes: [],
+        approvedQuoteId: null,
+        approvedAmount: null,
         activity: [],
       }
 
@@ -120,7 +130,13 @@ export function NewWorkOrderDialog({
         className="space-y-4"
         onSubmit={handleSubmit((values) =>
           createMutation.mutate({
-            ...values,
+            customerId: values.customerId,
+            customerName: values.customerName,
+            productId: values.productId,
+            productName: values.productName,
+            quantity: values.quantity,
+            unit: values.unit,
+            dueDate: values.dueDate,
             assigneeName: values.assigneeName || null,
             note: values.note || null,
           }),
@@ -148,14 +164,36 @@ export function NewWorkOrderDialog({
           )}
         />
         <Controller
-          name="productName"
+          name="productId"
           control={control}
           render={({ field }) => (
-            <FormField
-              {...field}
-              id="productName"
-              label="Ürün"
-              error={errors.productName?.message}
+            <ProductPicker
+              id="productId"
+              value={
+                field.value
+                  ? {
+                      id: field.value,
+                      name: getValues('productName'),
+                      units: productUnits ?? [],
+                    }
+                  : null
+              }
+              onChange={(product) => {
+                field.onChange(product?.id ?? '')
+                setValue('productName', product?.name ?? '', {
+                  shouldValidate: true,
+                })
+                setProductUnits(product?.units ?? null)
+
+                // Seçili birim yeni üründe tanımlı değilse ilk geçerli birime kay.
+                const units = product?.units ?? []
+                if (units.length > 0 && !units.includes(getValues('unit'))) {
+                  setValue('unit', units[0] as WorkOrderUnit, {
+                    shouldValidate: true,
+                  })
+                }
+              }}
+              error={errors.productId?.message ?? errors.productName?.message}
             />
           )}
         />
@@ -169,7 +207,8 @@ export function NewWorkOrderDialog({
                 id="quantity"
                 label="Miktar"
                 type="number"
-                min={1}
+                min={0}
+                step="any"
                 error={errors.quantity?.message}
               />
             )}
@@ -185,7 +224,7 @@ export function NewWorkOrderDialog({
                   value={field.value}
                   onChange={(event) => field.onChange(event.target.value)}
                 >
-                  {WORK_ORDER_UNITS.map((unit) => (
+                  {(productUnits ?? WORK_ORDER_UNITS).map((unit) => (
                     <option key={unit} value={unit}>
                       {WORK_ORDER_UNIT_LABELS[unit]}
                     </option>

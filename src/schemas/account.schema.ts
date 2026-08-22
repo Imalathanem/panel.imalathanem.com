@@ -1,13 +1,23 @@
 import { z } from 'zod'
 import { ACCOUNT_TYPES, TRANSACTION_TYPES } from '@/types/account.types'
 
+/**
+ * Zorunlu tek alan ad/unvan. Diger alanlar bos gecilebilir; VKN/TC girilirse
+ * 10 ya da 11 hane olmali (API tarafindaki TAX_NUMBER_PATTERN ile ayni kural).
+ */
 export const createAccountSchema = z.object({
-  name: z.string().trim().min(2, 'Unvan en az 2 karakter olmalı'),
+  name: z.string().trim().min(2, 'Ad soyad / unvan en az 2 karakter olmalı'),
   type: z.enum(ACCOUNT_TYPES, {
     errorMap: () => ({ message: 'Tip seçin' }),
   }),
-  phone: z.string().trim().min(10, 'Telefon gerekli'),
-  city: z.string().trim().min(2, 'Şehir gerekli'),
+  phone: z.string().trim().max(30, 'Telefon en fazla 30 karakter').optional(),
+  city: z.string().trim().max(100, 'Şehir en fazla 100 karakter').optional(),
+  address: z.string().trim().max(300, 'Adres en fazla 300 karakter').optional(),
+  taxNumber: z
+    .string()
+    .trim()
+    .regex(/^(|\d{10}|\d{11})$/, 'VKN 10, TC kimlik numarası 11 haneli olmalı')
+    .optional(),
   note: z.string().trim().optional().nullable(),
 })
 

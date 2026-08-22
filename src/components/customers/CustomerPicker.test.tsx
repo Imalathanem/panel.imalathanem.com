@@ -22,6 +22,8 @@ function makeCustomer(overrides: Partial<AccountParty> = {}): AccountParty {
     type: 'musteri',
     phone: '05551110000',
     city: 'Ankara',
+    address: '',
+    taxNumber: '',
     balance: 0,
     createdAt: '2026-08-01T00:00:00.000Z',
     updatedAt: '2026-08-01T00:00:00.000Z',

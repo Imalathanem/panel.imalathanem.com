@@ -96,7 +96,8 @@ export function AddTransactionDialog({
               id="txn-amount"
               label="Tutar (₺)"
               type="number"
-              min={1}
+              min={0}
+              step="0.01"
               error={errors.amount?.message}
             />
           )}

@@ -98,7 +98,8 @@ export function EditProductionDialog({
                 id="edit-prod-quantity"
                 label="Miktar"
                 type="number"
-                min={1}
+                min={0}
+                step="any"
                 error={errors.quantity?.message}
               />
             )}

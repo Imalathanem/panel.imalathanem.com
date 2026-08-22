@@ -1,6 +1,8 @@
 import { apiClient } from '@/lib/api'
 import type { Paginated } from '@/types/auth.types'
 import type {
+  CreateQuoteInput,
+  QuoteStatus,
   CreateWorkOrderInput,
   WorkOrder,
   WorkOrderListParams,
@@ -69,6 +71,26 @@ export const workOrdersService = {
     const response = await apiClient.post<WorkOrder>(
       `/work-orders/${id}/notes`,
       { message },
+    )
+    return response.data
+  },
+
+  async addQuote(id: string, payload: CreateQuoteInput): Promise<WorkOrder> {
+    const response = await apiClient.post<WorkOrder>(
+      `/work-orders/${id}/quotes`,
+      payload,
+    )
+    return response.data
+  },
+
+  async decideQuote(
+    id: string,
+    quoteId: string,
+    status: QuoteStatus,
+  ): Promise<WorkOrder> {
+    const response = await apiClient.patch<WorkOrder>(
+      `/work-orders/${id}/quotes/${quoteId}`,
+      { status },
     )
     return response.data
   },

@@ -120,6 +120,12 @@ export function StockDetailPage() {
             <Item label="SKU" value={item.sku} mono />
             <Item label="Raf" value={item.location} />
             <Item
+              label="İş emri birimleri"
+              value={(item.units.length ? item.units : [item.unit])
+                .map((unit) => STOCK_UNIT_LABELS[unit])
+                .join(' · ')}
+            />
+            <Item
               label="Min. seviye"
               value={`${formatQuantity(item.minLevel)} ${STOCK_UNIT_LABELS[item.unit]}`}
               mono
@@ -190,8 +196,15 @@ function Item({
       <dt className="text-[0.6875rem] font-bold tracking-[0.1em] text-muted-foreground uppercase">
         {label}
       </dt>
-      <dd className={cn('mt-0.5 text-sm font-medium', mono && 'mono')}>
-        {value}
+      {/* Raf gibi opsiyonel alanlar bos kalabilir: tire ile ve soluk gosterilir. */}
+      <dd
+        className={cn(
+          'mt-0.5 text-sm font-medium',
+          mono && value && 'mono',
+          !value && 'text-muted-foreground',
+        )}
+      >
+        {value || '—'}
       </dd>
     </div>
   )

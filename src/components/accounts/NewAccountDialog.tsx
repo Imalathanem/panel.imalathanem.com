@@ -48,6 +48,8 @@ export function NewAccountDialog({
       type: 'musteri',
       phone: '',
       city: '',
+      address: '',
+      taxNumber: '',
       note: '',
     },
   })
@@ -61,8 +63,10 @@ export function NewAccountDialog({
         code: 'CR-••••',
         name: payload.name,
         type: payload.type,
-        phone: payload.phone,
-        city: payload.city,
+        phone: payload.phone ?? '',
+        city: payload.city ?? '',
+        address: payload.address ?? '',
+        taxNumber: payload.taxNumber ?? '',
         balance: 0,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -115,7 +119,7 @@ export function NewAccountDialog({
             <FormField
               {...field}
               id="acc-name"
-              label="Unvan"
+              label="Ad soyad / unvan"
               error={errors.name?.message}
             />
           )}
@@ -140,27 +144,58 @@ export function NewAccountDialog({
             </div>
           )}
         />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Controller
+            name="phone"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                value={field.value ?? ''}
+                id="acc-phone"
+                label="Telefon (opsiyonel)"
+                error={errors.phone?.message}
+              />
+            )}
+          />
+          <Controller
+            name="city"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                value={field.value ?? ''}
+                id="acc-city"
+                label="Şehir (opsiyonel)"
+                error={errors.city?.message}
+              />
+            )}
+          />
+        </div>
         <Controller
-          name="phone"
+          name="address"
           control={control}
           render={({ field }) => (
             <FormField
               {...field}
-              id="acc-phone"
-              label="Telefon"
-              error={errors.phone?.message}
+              value={field.value ?? ''}
+              id="acc-address"
+              label="Adres (opsiyonel)"
+              error={errors.address?.message}
             />
           )}
         />
         <Controller
-          name="city"
+          name="taxNumber"
           control={control}
           render={({ field }) => (
             <FormField
               {...field}
-              id="acc-city"
-              label="Şehir"
-              error={errors.city?.message}
+              value={field.value ?? ''}
+              id="acc-tax-number"
+              label="VKN / TC kimlik no (opsiyonel)"
+              inputMode="numeric"
+              error={errors.taxNumber?.message}
             />
           )}
         />

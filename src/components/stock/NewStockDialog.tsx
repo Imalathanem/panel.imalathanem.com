@@ -7,22 +7,19 @@ import {
   rollbackOptimistic,
 } from '@/lib/optimistic'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { FormError } from '@/components/FormError'
 import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
-import { Select } from '@/components/ui/select'
-import { STOCK_UNIT_LABELS } from '@/lib/stock'
+import { UnitPicker } from '@/components/stock/UnitPicker'
 import {
   createStockSchema,
   type CreateStockFormValues,
 } from '@/schemas/stock.schema'
 import { stockService } from '@/services/stock.service'
 import type { StockItem } from '@/types/stock.types'
-import { STOCK_UNITS } from '@/types/stock.types'
 
 interface NewStockDialogProps {
   open: boolean
@@ -37,6 +34,7 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
     control,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<CreateStockFormValues>({
     resolver: zodResolver(createStockSchema),
@@ -45,11 +43,17 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
       sku: '',
       quantity: 0,
       unit: 'adet',
+      units: ['adet'],
       minLevel: 10,
       location: '',
       note: '',
     },
   })
+
+  // watch() yerine useWatch: watch'in dondurdugu fonksiyon memoize edilemedigi
+  // icin React Compiler bilesenin tamamini optimizasyon disi birakiyor.
+  const units = useWatch({ control, name: 'units' })
+  const unit = useWatch({ control, name: 'unit' })
 
   const createMutation = useMutation({
     mutationFn: stockService.create,
@@ -62,6 +66,7 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
         sku: payload.sku,
         quantity: payload.quantity,
         unit: payload.unit,
+        units: payload.units,
         minLevel: payload.minLevel,
         location: payload.location,
         createdAt: new Date().toISOString(),
@@ -105,7 +110,16 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
       <form
         className="space-y-4"
         onSubmit={handleSubmit((values) =>
-          createMutation.mutate({ ...values, note: values.note || null }),
+          createMutation.mutate({
+            name: values.name,
+            sku: values.sku,
+            quantity: values.quantity,
+            unit: values.unit,
+            units: values.units,
+            minLevel: values.minLevel,
+            location: values.location,
+            note: values.note || null,
+          }),
         )}
       >
         <Controller
@@ -143,32 +157,11 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
                 label="Miktar"
                 type="number"
                 min={0}
+                step="any"
                 error={errors.quantity?.message}
               />
             )}
           />
-          <Controller
-            name="unit"
-            control={control}
-            render={({ field }) => (
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="stock-unit">Birim</Label>
-                <Select
-                  id="stock-unit"
-                  value={field.value}
-                  onChange={(e) => field.onChange(e.target.value)}
-                >
-                  {STOCK_UNITS.map((unit) => (
-                    <option key={unit} value={unit}>
-                      {STOCK_UNIT_LABELS[unit]}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            )}
-          />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
           <Controller
             name="minLevel"
             control={control}
@@ -179,23 +172,39 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
                 label="Min. seviye"
                 type="number"
                 min={0}
+                step="any"
                 error={errors.minLevel?.message}
               />
             )}
           />
-          <Controller
-            name="location"
-            control={control}
-            render={({ field }) => (
-              <FormField
-                {...field}
-                id="stock-loc"
-                label="Raf / konum"
-                error={errors.location?.message}
-              />
-            )}
-          />
         </div>
+
+        <UnitPicker
+          idPrefix="stock"
+          units={units}
+          unit={unit}
+          onUnitsChange={(units) =>
+            setValue('units', units, { shouldValidate: true })
+          }
+          onUnitChange={(unit) =>
+            setValue('unit', unit, { shouldValidate: true })
+          }
+          unitsError={errors.units?.message}
+          unitError={errors.unit?.message}
+        />
+
+        <Controller
+          name="location"
+          control={control}
+          render={({ field }) => (
+            <FormField
+              {...field}
+              id="stock-loc"
+              label="Raf / konum"
+              error={errors.location?.message}
+            />
+          )}
+        />
         <FormError error={createMutation.error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

@@ -1,21 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { FormError } from '@/components/FormError'
 import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
-import { Select } from '@/components/ui/select'
-import { STOCK_UNIT_LABELS } from '@/lib/stock'
+import { UnitPicker } from '@/components/stock/UnitPicker'
 import {
   updateStockSchema,
   type UpdateStockFormValues,
 } from '@/schemas/stock.schema'
 import { stockService } from '@/services/stock.service'
 import type { StockItem } from '@/types/stock.types'
-import { STOCK_UNITS } from '@/types/stock.types'
 
 interface EditStockDialogProps {
   open: boolean
@@ -33,6 +30,7 @@ export function EditStockDialog({
   const {
     control,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<UpdateStockFormValues>({
     resolver: zodResolver(updateStockSchema),
@@ -40,15 +38,29 @@ export function EditStockDialog({
       name: item.name,
       sku: item.sku,
       unit: item.unit,
+      units: item.units,
       minLevel: item.minLevel,
       location: item.location,
       note: item.note ?? '',
     },
   })
 
+  // watch() yerine useWatch: watch'in dondurdugu fonksiyon memoize edilemedigi
+  // icin React Compiler bilesenin tamamini optimizasyon disi birakiyor.
+  const units = useWatch({ control, name: 'units' })
+  const unit = useWatch({ control, name: 'unit' })
+
   const updateMutation = useMutation({
     mutationFn: (values: UpdateStockFormValues) =>
-      stockService.update(item.id, { ...values, note: values.note || null }),
+      stockService.update(item.id, {
+        name: values.name,
+        sku: values.sku,
+        unit: values.unit,
+        units: values.units,
+        minLevel: values.minLevel,
+        location: values.location,
+        note: values.note || null,
+      }),
     onSuccess: (updated) => {
       queryClient.setQueryData(['stock', 'detail', item.id], updated)
       void queryClient.invalidateQueries({ queryKey: ['stock'] })
@@ -93,27 +105,21 @@ export function EditStockDialog({
               />
             )}
           />
-          <Controller
-            name="unit"
-            control={control}
-            render={({ field }) => (
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="edit-stock-unit">Birim</Label>
-                <Select
-                  id="edit-stock-unit"
-                  value={field.value}
-                  onChange={(event) => field.onChange(event.target.value)}
-                >
-                  {STOCK_UNITS.map((unit) => (
-                    <option key={unit} value={unit}>
-                      {STOCK_UNIT_LABELS[unit]}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            )}
-          />
         </div>
+
+        <UnitPicker
+          idPrefix="edit-stock"
+          units={units}
+          unit={unit}
+          onUnitsChange={(units) =>
+            setValue('units', units, { shouldValidate: true })
+          }
+          onUnitChange={(unit) =>
+            setValue('unit', unit, { shouldValidate: true })
+          }
+          unitsError={errors.units?.message}
+          unitError={errors.unit?.message}
+        />
         <div className="grid gap-4 sm:grid-cols-2">
           <Controller
             name="minLevel"
@@ -125,6 +131,7 @@ export function EditStockDialog({
                 label="Kritik seviye"
                 type="number"
                 min={0}
+                step="any"
                 error={errors.minLevel?.message}
               />
             )}

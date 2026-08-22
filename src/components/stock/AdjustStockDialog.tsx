@@ -91,7 +91,8 @@ export function AdjustStockDialog({
               id="adj-qty"
               label="Miktar"
               type="number"
-              min={1}
+              min={0}
+              step="any"
               error={errors.quantity?.message}
             />
           )}

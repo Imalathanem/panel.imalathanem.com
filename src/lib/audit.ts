@@ -9,6 +9,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   transaction: 'Cari hareketi',
   note: 'Not',
   upload: 'Dosya',
+  quote: 'Teklif',
 }
 
 export const AUDIT_ENTITY_LABELS: Record<AuditEntity, string> = {
@@ -35,6 +36,7 @@ export const AUDIT_ACTION_TONE: Record<
   transaction: 'wait',
   note: 'wait',
   upload: 'wait',
+  quote: 'ship',
 }
 
 /** Kaydin ait oldugu panel sayfasi; yoksa link verilmez. */

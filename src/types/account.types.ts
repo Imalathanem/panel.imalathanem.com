@@ -24,6 +24,9 @@ export interface AccountParty {
   type: AccountType
   phone: string
   city: string
+  address: string
+  /** VKN (10 hane) veya TC kimlik (11 hane). Zorunlu degil. */
+  taxNumber: string
   balance: number
   createdAt: string
   updatedAt: string
@@ -52,8 +55,10 @@ export interface AccountListParams {
 export interface CreateAccountInput {
   name: string
   type: AccountType
-  phone: string
-  city: string
+  phone?: string
+  city?: string
+  address?: string
+  taxNumber?: string
   note?: string | null
 }
 
@@ -68,5 +73,7 @@ export interface UpdateAccountInput {
   type?: AccountType
   phone?: string
   city?: string
+  address?: string
+  taxNumber?: string
   note?: string | null
 }

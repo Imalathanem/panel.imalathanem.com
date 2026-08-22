@@ -24,6 +24,7 @@ export const PRODUCTION_UNIT_LABELS: Record<ProductionUnit, string> = {
   adet: 'adet',
   kg: 'kg',
   metre: 'metre',
+  metrekare: 'm²',
   takim: 'takım',
 }
 

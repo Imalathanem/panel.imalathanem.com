@@ -235,8 +235,6 @@ function InlineCustomerForm({
     defaultValues: {
       name: initialName.trim(),
       type: 'musteri',
-      phone: '',
-      city: '',
       note: '',
     },
   })
@@ -255,6 +253,7 @@ function InlineCustomerForm({
         Yeni müşteri
       </p>
 
+      {/* Yalnizca ad sorulur: kalan bilgiler cari kartindan tamamlanir. */}
       <Controller
         name="name"
         control={control}
@@ -262,37 +261,11 @@ function InlineCustomerForm({
           <FormField
             {...field}
             id="picker-name"
-            label="Unvan"
+            label="Ad soyad / unvan"
             error={errors.name?.message}
           />
         )}
       />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Controller
-          name="phone"
-          control={control}
-          render={({ field }) => (
-            <FormField
-              {...field}
-              id="picker-phone"
-              label="Telefon"
-              error={errors.phone?.message}
-            />
-          )}
-        />
-        <Controller
-          name="city"
-          control={control}
-          render={({ field }) => (
-            <FormField
-              {...field}
-              id="picker-city"
-              label="Şehir"
-              error={errors.city?.message}
-            />
-          )}
-        />
-      </div>
 
       <FormError error={createMutation.error} />
 
@@ -307,7 +280,7 @@ function InlineCustomerForm({
           disabled={createMutation.isPending}
           onClick={handleSubmit((values) =>
             createMutation.mutate({
-              ...values,
+              name: values.name,
               type: 'musteri',
               note: values.note || null,
             }),

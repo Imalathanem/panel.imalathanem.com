@@ -7,15 +7,38 @@ export const WORK_ORDER_STATUSES = [
 
 export type WorkOrderStatus = (typeof WORK_ORDER_STATUSES)[number]
 
-export const WORK_ORDER_UNITS = ['adet', 'kg', 'metre', 'takim'] as const
+export const WORK_ORDER_UNITS = ['adet', 'kg', 'metre', 'metrekare', 'takim'] as const
 
 export type WorkOrderUnit = (typeof WORK_ORDER_UNITS)[number]
+
+export const QUOTE_STATUSES = [
+  'beklemede',
+  'onaylandi',
+  'reddedildi',
+] as const
+
+export type QuoteStatus = (typeof QUOTE_STATUSES)[number]
+
+export interface WorkOrderQuote {
+  id: string
+  /** İş emri içinde sıralı teklif numarası. */
+  no: number
+  title: string
+  amount: number
+  validUntil: string | null
+  note: string | null
+  status: QuoteStatus
+  createdAt: string
+  createdBy: string
+  decidedAt: string | null
+  decidedBy: string | null
+}
 
 export interface WorkOrderActivity {
   id: string
   at: string
   actorName: string
-  type: 'created' | 'status' | 'note'
+  type: 'created' | 'status' | 'note' | 'quote'
   message: string
 }
 
@@ -25,6 +48,8 @@ export interface WorkOrder {
   /** Cari karta referans. Serbest metinle açılan eski kayıtlarda null. */
   customerId: string | null
   customerName: string
+  /** Stok kartına referans. Serbest metinle açılan eski kayıtlarda null. */
+  productId: string | null
   productName: string
   quantity: number
   unit: WorkOrderUnit
@@ -35,7 +60,18 @@ export interface WorkOrder {
   updatedAt: string
   assigneeName: string | null
   note: string | null
+  quotes: WorkOrderQuote[]
+  /** Onaylı teklifin kimliği ve tutarı; quotes dizisinden türetilir. */
+  approvedQuoteId: string | null
+  approvedAmount: number | null
   activity: WorkOrderActivity[]
+}
+
+export interface CreateQuoteInput {
+  title?: string
+  amount: number
+  validUntil?: string | null
+  note?: string | null
 }
 
 export interface WorkOrderStats {
@@ -60,7 +96,8 @@ export interface WorkOrderListParams {
 export interface CreateWorkOrderInput {
   customerId?: string | null
   customerName?: string
-  productName: string
+  productId?: string | null
+  productName?: string
   quantity: number
   unit: WorkOrderUnit
   dueDate: string
@@ -70,6 +107,7 @@ export interface CreateWorkOrderInput {
 
 export interface UpdateWorkOrderInput {
   customerId?: string
+  productId?: string
   productName?: string
   quantity?: number
   unit?: WorkOrderUnit

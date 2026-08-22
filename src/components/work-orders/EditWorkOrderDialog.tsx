@@ -1,8 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { CustomerPicker } from '@/components/customers/CustomerPicker'
+import { ProductPicker } from '@/components/stock/ProductPicker'
 import { FormError } from '@/components/FormError'
 import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
@@ -15,8 +17,10 @@ import {
   updateWorkOrderSchema,
   type UpdateWorkOrderFormValues,
 } from '@/schemas/work-order.schema'
+import { stockService } from '@/services/stock.service'
 import { workOrdersService } from '@/services/work-orders.service'
-import type { WorkOrder } from '@/types/work-order.types'
+import type { StockUnit } from '@/types/stock.types'
+import type { WorkOrder, WorkOrderUnit } from '@/types/work-order.types'
 import { WORK_ORDER_UNITS } from '@/types/work-order.types'
 
 interface EditWorkOrderDialogProps {
@@ -36,6 +40,25 @@ export function EditWorkOrderDialog({
   order,
 }: EditWorkOrderDialogProps) {
   const queryClient = useQueryClient()
+  const [pickedUnits, setPickedUnits] = useState<StockUnit[] | null>(null)
+
+  /**
+   * Kayıtta ürün bağı varsa birimleri karttan okunur — kullanıcı ürünü
+   * değiştirmeden de doğru birim listesini görmeli.
+   */
+  const productQuery = useQuery({
+    queryKey: ['stock', 'detail', order.productId],
+    queryFn: () => stockService.getById(order.productId as string),
+    enabled: open && Boolean(order.productId),
+  })
+
+  const productUnits =
+    pickedUnits ??
+    (productQuery.data
+      ? productQuery.data.units.length
+        ? productQuery.data.units
+        : [productQuery.data.unit]
+      : null)
 
   const {
     control,
@@ -49,6 +72,7 @@ export function EditWorkOrderDialog({
       // Serbest metinle acilmis eski kayitlarda cari bagi yok; secim zorunlu olur.
       customerId: order.customerId ?? '',
       customerName: order.customerName,
+      productId: order.productId ?? '',
       productName: order.productName,
       quantity: order.quantity,
       unit: order.unit,
@@ -62,6 +86,7 @@ export function EditWorkOrderDialog({
     mutationFn: (values: UpdateWorkOrderFormValues) =>
       workOrdersService.update(order.id, {
         customerId: values.customerId,
+        productId: values.productId || undefined,
         productName: values.productName,
         quantity: values.quantity,
         unit: values.unit,
@@ -110,14 +135,36 @@ export function EditWorkOrderDialog({
           )}
         />
         <Controller
-          name="productName"
+          name="productId"
           control={control}
           render={({ field }) => (
-            <FormField
-              {...field}
+            <ProductPicker
               id="edit-wo-product"
-              label="Ürün"
-              error={errors.productName?.message}
+              value={
+                field.value
+                  ? {
+                      id: field.value,
+                      name: getValues('productName'),
+                      units: productUnits ?? [],
+                    }
+                  : null
+              }
+              onChange={(product) => {
+                field.onChange(product?.id ?? '')
+                setValue('productName', product?.name ?? '', {
+                  shouldValidate: true,
+                })
+                setPickedUnits(product?.units ?? null)
+
+                const units = product?.units ?? []
+                if (units.length > 0 && !units.includes(getValues('unit'))) {
+                  setValue('unit', units[0] as WorkOrderUnit, {
+                    shouldValidate: true,
+                  })
+                }
+              }}
+              legacyName={order.productId ? undefined : order.productName}
+              error={errors.productId?.message ?? errors.productName?.message}
             />
           )}
         />
@@ -131,7 +178,8 @@ export function EditWorkOrderDialog({
                 id="edit-wo-quantity"
                 label="Miktar"
                 type="number"
-                min={1}
+                min={0}
+                step="any"
                 error={errors.quantity?.message}
               />
             )}
@@ -147,7 +195,7 @@ export function EditWorkOrderDialog({
                   value={field.value}
                   onChange={(event) => field.onChange(event.target.value)}
                 >
-                  {WORK_ORDER_UNITS.map((unit) => (
+                  {(productUnits ?? WORK_ORDER_UNITS).map((unit) => (
                     <option key={unit} value={unit}>
                       {WORK_ORDER_UNIT_LABELS[unit]}
                     </option>

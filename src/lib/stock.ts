@@ -4,6 +4,7 @@ export const STOCK_UNIT_LABELS: Record<StockUnit, string> = {
   adet: 'adet',
   kg: 'kg',
   metre: 'metre',
+  metrekare: 'm²',
   takim: 'takım',
 }
 
