@@ -7,7 +7,6 @@ import {
   rollbackOptimistic,
 } from '@/lib/optimistic'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { CustomerPicker } from '@/components/customers/CustomerPicker'
@@ -17,17 +16,13 @@ import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
-import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { WORK_ORDER_UNIT_LABELS } from '@/lib/work-order'
 import {
   createWorkOrderSchema,
   type CreateWorkOrderFormValues,
 } from '@/schemas/work-order.schema'
 import { workOrdersService } from '@/services/work-orders.service'
-import type { StockUnit } from '@/types/stock.types'
-import type { WorkOrder, WorkOrderUnit } from '@/types/work-order.types'
-import { WORK_ORDER_UNITS } from '@/types/work-order.types'
+import type { WorkOrder } from '@/types/work-order.types'
 
 interface NewWorkOrderDialogProps {
   open: boolean
@@ -40,8 +35,6 @@ export function NewWorkOrderDialog({
 }: NewWorkOrderDialogProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  // Seçilen ürünün birimleri; ürün seçilmeden önce tüm birimler listelenir.
-  const [productUnits, setProductUnits] = useState<StockUnit[] | null>(null)
 
   const {
     control,
@@ -57,8 +50,6 @@ export function NewWorkOrderDialog({
       customerName: '',
       productId: '',
       productName: '',
-      quantity: 1,
-      unit: 'adet',
       dueDate: '',
       assigneeName: '',
       note: '',
@@ -76,8 +67,8 @@ export function NewWorkOrderDialog({
         customerName: payload.customerName ?? '',
         productId: payload.productId ?? null,
         productName: payload.productName ?? '',
-        quantity: payload.quantity,
-        unit: payload.unit,
+        quantity: null,
+        unit: null,
         status: 'bekliyor',
         progress: 0,
         dueDate: new Date(payload.dueDate).toISOString(),
@@ -124,7 +115,7 @@ export function NewWorkOrderDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Yeni iş emri"
-      description="Müşteri ve ürün bilgilerini girin."
+      description="Müşteri, ürün ve termin girin. Miktar ve birim iş emri açıldıktan sonra eklenir."
     >
       <form
         className="space-y-4"
@@ -134,8 +125,6 @@ export function NewWorkOrderDialog({
             customerName: values.customerName,
             productId: values.productId,
             productName: values.productName,
-            quantity: values.quantity,
-            unit: values.unit,
             dueDate: values.dueDate,
             assigneeName: values.assigneeName || null,
             note: values.note || null,
@@ -174,7 +163,7 @@ export function NewWorkOrderDialog({
                   ? {
                       id: field.value,
                       name: getValues('productName'),
-                      units: productUnits ?? [],
+                      units: [],
                     }
                   : null
               }
@@ -183,57 +172,11 @@ export function NewWorkOrderDialog({
                 setValue('productName', product?.name ?? '', {
                   shouldValidate: true,
                 })
-                setProductUnits(product?.units ?? null)
-
-                // Seçili birim yeni üründe tanımlı değilse ilk geçerli birime kay.
-                const units = product?.units ?? []
-                if (units.length > 0 && !units.includes(getValues('unit'))) {
-                  setValue('unit', units[0] as WorkOrderUnit, {
-                    shouldValidate: true,
-                  })
-                }
               }}
               error={errors.productId?.message ?? errors.productName?.message}
             />
           )}
         />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Controller
-            name="quantity"
-            control={control}
-            render={({ field }) => (
-              <FormField
-                {...field}
-                id="quantity"
-                label="Miktar"
-                type="number"
-                min={0}
-                step="any"
-                error={errors.quantity?.message}
-              />
-            )}
-          />
-          <Controller
-            name="unit"
-            control={control}
-            render={({ field }) => (
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="unit">Birim</Label>
-                <Select
-                  id="unit"
-                  value={field.value}
-                  onChange={(event) => field.onChange(event.target.value)}
-                >
-                  {(productUnits ?? WORK_ORDER_UNITS).map((unit) => (
-                    <option key={unit} value={unit}>
-                      {WORK_ORDER_UNIT_LABELS[unit]}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            )}
-          />
-        </div>
         <Controller
           name="dueDate"
           control={control}

@@ -74,8 +74,9 @@ export function EditWorkOrderDialog({
       customerName: order.customerName,
       productId: order.productId ?? '',
       productName: order.productName,
-      quantity: order.quantity,
-      unit: order.unit,
+      // Açılışta sorulmuyor: burada boş görünür, doldurulunca kayda geçer.
+      quantity: order.quantity ?? '',
+      unit: order.unit ?? '',
       dueDate: toDateInput(order.dueDate),
       assigneeName: order.assigneeName ?? '',
       note: order.note ?? '',
@@ -88,8 +89,9 @@ export function EditWorkOrderDialog({
         customerId: values.customerId,
         productId: values.productId || undefined,
         productName: values.productName,
-        quantity: values.quantity,
-        unit: values.unit,
+        // Boş bırakmak alanı temizler: null gönderilir, eski değer kalmaz.
+        quantity: values.quantity === '' ? null : values.quantity,
+        unit: values.unit === '' ? null : values.unit,
         dueDate: values.dueDate,
         assigneeName: values.assigneeName || null,
         note: values.note || null,
@@ -156,8 +158,11 @@ export function EditWorkOrderDialog({
                 })
                 setPickedUnits(product?.units ?? null)
 
+                // Seçili birim yeni üründe tanımlı değilse ilk geçerli birime
+                // kay; henüz birim girilmediyse boş kalsın.
                 const units = product?.units ?? []
-                if (units.length > 0 && !units.includes(getValues('unit'))) {
+                const current = getValues('unit')
+                if (current && units.length > 0 && !units.includes(current)) {
                   setValue('unit', units[0] as WorkOrderUnit, {
                     shouldValidate: true,
                   })
@@ -175,8 +180,9 @@ export function EditWorkOrderDialog({
             render={({ field }) => (
               <FormField
                 {...field}
+                value={field.value ?? ''}
                 id="edit-wo-quantity"
-                label="Miktar"
+                label="Miktar (opsiyonel)"
                 type="number"
                 min={0}
                 step="any"
@@ -189,12 +195,13 @@ export function EditWorkOrderDialog({
             control={control}
             render={({ field }) => (
               <div className="flex flex-col gap-2">
-                <Label htmlFor="edit-wo-unit">Birim</Label>
+                <Label htmlFor="edit-wo-unit">Birim (opsiyonel)</Label>
                 <Select
                   id="edit-wo-unit"
-                  value={field.value}
+                  value={field.value ?? ''}
                   onChange={(event) => field.onChange(event.target.value)}
                 >
+                  <option value="">Seçilmedi</option>
                   {(productUnits ?? WORK_ORDER_UNITS).map((unit) => (
                     <option key={unit} value={unit}>
                       {WORK_ORDER_UNIT_LABELS[unit]}

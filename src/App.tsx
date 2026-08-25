@@ -28,27 +28,11 @@ const DashboardPage = lazy(() =>
 const OnboardingPage = lazy(() =>
   import('@/pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })),
 )
-const ProductionDetailPage = lazy(() =>
-  import('@/pages/ProductionDetailPage').then((m) => ({
-    default: m.ProductionDetailPage,
-  })),
-)
-const ProductionPage = lazy(() =>
-  import('@/pages/ProductionPage').then((m) => ({ default: m.ProductionPage })),
-)
 const ReportsPage = lazy(() =>
   import('@/pages/ReportsPage').then((m) => ({ default: m.ReportsPage })),
 )
 const SettingsPage = lazy(() =>
   import('@/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
-)
-const ShippingDetailPage = lazy(() =>
-  import('@/pages/ShippingDetailPage').then((m) => ({
-    default: m.ShippingDetailPage,
-  })),
-)
-const ShippingPage = lazy(() =>
-  import('@/pages/ShippingPage').then((m) => ({ default: m.ShippingPage })),
 )
 const StockDetailPage = lazy(() =>
   import('@/pages/StockDetailPage').then((m) => ({
@@ -96,10 +80,6 @@ function App() {
             <Route path="/" element={<DashboardPage />} />
             <Route path="/is-emirleri" element={<WorkOrdersPage />} />
             <Route path="/is-emirleri/:id" element={<WorkOrderDetailPage />} />
-            <Route path="/uretim" element={<ProductionPage />} />
-            <Route path="/uretim/:id" element={<ProductionDetailPage />} />
-            <Route path="/sevkiyat" element={<ShippingPage />} />
-            <Route path="/sevkiyat/:id" element={<ShippingDetailPage />} />
             <Route path="/stok" element={<StockPage />} />
             <Route path="/stok/:id" element={<StockDetailPage />} />
             <Route path="/cari" element={<AccountsPage />} />
@@ -113,6 +93,16 @@ function App() {
           </Route>
         </Route>
 
+        {/* Üretim ve sevkiyat artık iş emri listesinde durum filtresiyle
+            yönetiliyor; eski bağlantılar oraya düşsün. */}
+        <Route
+          path="/uretim/*"
+          element={<Navigate to="/is-emirleri?durum=uretimde" replace />}
+        />
+        <Route
+          path="/sevkiyat/*"
+          element={<Navigate to="/is-emirleri?durum=sevkiyatta" replace />}
+        />
         <Route path="/roller" element={<Navigate to="/ekip" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

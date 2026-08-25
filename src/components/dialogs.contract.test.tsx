@@ -5,17 +5,12 @@ import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NewAccountDialog } from '@/components/accounts/NewAccountDialog'
-import { NewProductionDialog } from '@/components/production/NewProductionDialog'
 import { NewStockDialog } from '@/components/stock/NewStockDialog'
 import { NewWorkOrderDialog } from '@/components/work-orders/NewWorkOrderDialog'
 import { accountsService } from '@/services/accounts.service'
-import { productionService } from '@/services/production.service'
 import { stockService } from '@/services/stock.service'
 import { workOrdersService } from '@/services/work-orders.service'
 
-vi.mock('@/services/production.service', () => ({
-  productionService: { create: vi.fn(), list: vi.fn() },
-}))
 vi.mock('@/services/stock.service', () => ({
   stockService: { create: vi.fn(), list: vi.fn(), getById: vi.fn() },
 }))
@@ -204,8 +199,9 @@ describe('oluşturma diyaloglarının gövde sözleşmesi', () => {
 
     const payload = vi.mocked(workOrdersService.create).mock.calls[0]?.[0]
     expect(payload?.productId).toBe('st1')
-    // Birim, seçilen ürünün tanımlı birimlerinden biri olmalı.
-    expect(STOCK_ITEM.units).toContain(payload?.unit)
+    // Miktar ve birim acilista sorulmuyor; govdeye de girmemeli.
+    expect(payload).not.toHaveProperty('quantity')
+    expect(payload).not.toHaveProperty('unit')
     expect(Object.keys(payload ?? {}).sort()).toEqual(
       [
         'assigneeName',
@@ -215,50 +211,6 @@ describe('oluşturma diyaloglarının gövde sözleşmesi', () => {
         'note',
         'productId',
         'productName',
-        'quantity',
-        'unit',
-      ].sort(),
-    )
-  })
-
-  it('üretim: seçici için tutulan workOrderCode gövdeye sızmaz', async () => {
-    vi.mocked(productionService.create).mockResolvedValue({
-      id: 'p1',
-      code: 'ÜR-2026-0001',
-      productName: 'Dolap',
-      quantity: 1,
-      unit: 'adet',
-      status: 'kuyrukta',
-      progress: 0,
-      dueDate: '',
-      createdAt: '',
-      updatedAt: '',
-      assigneeName: null,
-      workOrderId: null,
-      workOrderCode: null,
-      note: null,
-      activity: [],
-    })
-
-    renderInApp(<NewProductionDialog open onOpenChange={vi.fn()} />)
-
-    await userEvent.type(screen.getByLabelText('Ürün'), 'Dolap')
-    await userEvent.type(screen.getByLabelText('Termin'), '2026-10-01')
-    await userEvent.click(screen.getByRole('button', { name: 'Oluştur' }))
-
-    await waitFor(() => expect(productionService.create).toHaveBeenCalled())
-
-    const payload = vi.mocked(productionService.create).mock.calls[0]?.[0]
-    expect(payload).not.toHaveProperty('workOrderCode')
-    expect(Object.keys(payload ?? {}).sort()).toEqual(
-      [
-        'assigneeName',
-        'dueDate',
-        'note',
-        'productName',
-        'quantity',
-        'unit',
-        'workOrderId',
       ].sort(),
     )
   })

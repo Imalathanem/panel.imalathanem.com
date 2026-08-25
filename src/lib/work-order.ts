@@ -83,6 +83,20 @@ export function formatQuantity(value: number): string {
   return new Intl.NumberFormat('tr-TR').format(value)
 }
 
+/**
+ * Miktar ve birim iş emri açıldıktan sonra girilir; henüz girilmemişse
+ * listede sayı yerine çizgi görünür.
+ */
+export function formatQuantityWithUnit(
+  quantity: number | null,
+  unit: WorkOrderUnit | null,
+): string {
+  if (quantity === null) return '—'
+  return unit
+    ? `${formatQuantity(quantity)} ${WORK_ORDER_UNIT_LABELS[unit]}`
+    : formatQuantity(quantity)
+}
+
 export function isOverdue(dueDate: string, status: WorkOrderStatus): boolean {
   if (status === 'tamamlandi') return false
   const due = new Date(dueDate)

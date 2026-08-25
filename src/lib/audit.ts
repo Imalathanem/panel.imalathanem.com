@@ -46,12 +46,11 @@ export function auditEntityPath(
 ): string | null {
   if (!entityId) return null
 
+  // Uretim ve sevkiyatin ayri sayfasi yok; kayitlari linksiz gorunur.
   const base: Partial<Record<AuditEntity, string>> = {
     customer: '/cari',
     work_order: '/is-emirleri',
     stock: '/stok',
-    production: '/uretim',
-    shipment: '/sevkiyat',
   }
 
   const prefix = base[entity]

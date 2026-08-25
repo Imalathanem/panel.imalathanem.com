@@ -51,8 +51,9 @@ export interface WorkOrder {
   /** Stok kartına referans. Serbest metinle açılan eski kayıtlarda null. */
   productId: string | null
   productName: string
-  quantity: number
-  unit: WorkOrderUnit
+  /** Açılışta girilmemiş olabilir; iş emri açıldıktan sonra doldurulur. */
+  quantity: number | null
+  unit: WorkOrderUnit | null
   status: WorkOrderStatus
   progress: number
   dueDate: string
@@ -98,8 +99,6 @@ export interface CreateWorkOrderInput {
   customerName?: string
   productId?: string | null
   productName?: string
-  quantity: number
-  unit: WorkOrderUnit
   dueDate: string
   assigneeName?: string | null
   note?: string | null
@@ -109,8 +108,9 @@ export interface UpdateWorkOrderInput {
   customerId?: string
   productId?: string
   productName?: string
-  quantity?: number
-  unit?: WorkOrderUnit
+  /** null gönderilirse alan temizlenir: miktar henüz belli değil demektir. */
+  quantity?: number | null
+  unit?: WorkOrderUnit | null
   dueDate?: string
   assigneeName?: string | null
   note?: string | null

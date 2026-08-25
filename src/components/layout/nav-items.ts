@@ -1,12 +1,10 @@
 import {
   BarChart3,
   ClipboardList,
-  Factory,
   LayoutDashboard,
   Package,
   ScrollText,
   Settings,
-  Truck,
   Users,
   Wallet,
   type LucideIcon,
@@ -23,9 +21,9 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Panel', icon: LayoutDashboard, end: true },
+  // Üretim ve sevkiyat ayrı sekme değil: iş emri listesindeki durum
+  // filtresiyle ("Üretimde" / "Sevkiyatta") yönetilir.
   { to: '/is-emirleri', label: 'İş emirleri', icon: ClipboardList },
-  { to: '/uretim', label: 'Üretim', icon: Factory },
-  { to: '/sevkiyat', label: 'Sevkiyat', icon: Truck },
   { to: '/stok', label: 'Stok', icon: Package },
   { to: '/cari', label: 'Cari', icon: Wallet },
   { to: '/rapor', label: 'Rapor', icon: BarChart3 },

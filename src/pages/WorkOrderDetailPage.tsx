@@ -30,13 +30,12 @@ import {
   deriveStepPosition,
   formatDateTimeTr,
   formatDateTr,
-  formatQuantity,
+  formatQuantityWithUnit,
   isOverdue,
   nextStatus,
   NEXT_STATUS_ACTION_LABELS,
   STATUS_TONE,
   WORK_ORDER_STATUS_LABELS,
-  WORK_ORDER_UNIT_LABELS,
 } from '@/lib/work-order'
 import { workOrdersService } from '@/services/work-orders.service'
 import type { WorkOrder } from '@/types/work-order.types'
@@ -205,7 +204,7 @@ function DetailBody({
             />
             <DetailItem
               label="Miktar"
-              value={`${formatQuantity(order.quantity)} ${WORK_ORDER_UNIT_LABELS[order.unit]}`}
+              value={formatQuantityWithUnit(order.quantity, order.unit)}
               mono
             />
             <DetailItem

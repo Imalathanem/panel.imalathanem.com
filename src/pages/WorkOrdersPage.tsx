@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ClipboardList, Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
 import { Pagination } from '@/components/ui/pagination'
 import { QueryState } from '@/components/QueryState'
@@ -26,11 +26,10 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { canCreateWorkOrder } from '@/lib/permissions'
 import {
   formatDateTr,
-  formatQuantity,
+  formatQuantityWithUnit,
   isOverdue,
   STATUS_TONE,
   WORK_ORDER_STATUS_LABELS,
-  WORK_ORDER_UNIT_LABELS,
 } from '@/lib/work-order'
 import { workOrdersService } from '@/services/work-orders.service'
 import {
@@ -43,11 +42,33 @@ import { cn } from '@/lib/utils'
 
 type StatusFilter = WorkOrderStatus | 'hepsi'
 
+function readStatusParam(value: string | null): StatusFilter {
+  return WORK_ORDER_STATUSES.includes(value as WorkOrderStatus)
+    ? (value as WorkOrderStatus)
+    : 'hepsi'
+}
+
 export function WorkOrdersPage() {
   const { profile } = useAuth()
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<StatusFilter>('hepsi')
+  // Üretim ve sevkiyat ayrı sayfa degil: durum filtresi adreste tutulur,
+  // boylece "uretimde" veya "sevkiyatta" gorunumu paylasilabilir ve
+  // eski /uretim, /sevkiyat baglantilari buraya yonlenebilir.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const status = readStatusParam(searchParams.get('durum'))
   const [sort, setSort] = useState<WorkOrderSort>('yeni')
+
+  const setStatus = (next: StatusFilter) => {
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev)
+        if (next === 'hepsi') params.delete('durum')
+        else params.set('durum', next)
+        return params
+      },
+      { replace: true },
+    )
+  }
   const [dialogOpen, setDialogOpen] = useState(false)
   const [page, setPage] = useState(1)
   const debouncedSearch = useDebouncedValue(search, 250)
@@ -259,8 +280,7 @@ export function WorkOrdersPage() {
                     <Meter value={order.progress} className="mt-3" />
                     <div className="mt-2 flex justify-between text-xs text-muted-foreground">
                       <span>
-                        {formatQuantity(order.quantity)}{' '}
-                        {WORK_ORDER_UNIT_LABELS[order.unit]}
+                        {formatQuantityWithUnit(order.quantity, order.unit)}
                       </span>
                       <span
                         className={cn(
@@ -316,7 +336,7 @@ function OrderTableRow({ order }: { order: WorkOrder }) {
       <TableCell className="hidden sm:table-cell">{order.customerName}</TableCell>
       <TableCell className="hidden lg:table-cell">{order.productName}</TableCell>
       <TableCell className="mono hidden text-right md:table-cell">
-        {formatQuantity(order.quantity)}
+        {formatQuantityWithUnit(order.quantity, order.unit)}
       </TableCell>
       <TableCell
         className={cn(
