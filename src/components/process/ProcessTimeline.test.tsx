@@ -143,4 +143,24 @@ describe('süreç timeline', () => {
 
     expect(container).toBeEmptyDOMElement()
   })
+
+  it('müşteri onayı false olan eski montaj kaydında Hayır gösterir', () => {
+    render(
+      <ProcessTimeline
+        order={orderWith([
+          {
+            key: 'montaj',
+            order: 0,
+            status: 'tamamlandi',
+            data: { customerApproved: false },
+            savedAt: '2026-03-03T11:00:00.000Z',
+            savedBy: 'Burak',
+          },
+        ])}
+      />,
+    )
+
+    expect(screen.getByText('Müşteri onayı:')).toBeInTheDocument()
+    expect(screen.getByText('Hayır')).toBeInTheDocument()
+  })
 })

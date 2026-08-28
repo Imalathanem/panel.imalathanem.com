@@ -15,7 +15,8 @@ interface DetailField {
 const dateText = (value: unknown) =>
   typeof value === 'string' && value ? formatDateTimeTr(value) : ''
 
-const boolText = (value: unknown) => (value === true ? 'Evet' : '')
+const boolText = (value: unknown) =>
+  value === true ? 'Evet' : value === false ? 'Hayır' : ''
 
 /**
  * Adım başına gösterilecek alanlar. Eski kayıtlar migrate edilmedi:
