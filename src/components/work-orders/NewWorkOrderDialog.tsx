@@ -10,13 +10,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { CustomerPicker } from '@/components/customers/CustomerPicker'
-import { ProductPicker } from '@/components/stock/ProductPicker'
 import { FormError } from '@/components/FormError'
 import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import {
   createWorkOrderSchema,
   type CreateWorkOrderFormValues,
@@ -29,6 +26,10 @@ interface NewWorkOrderDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
+/**
+ * Açılışta yalnızca başlık ve müşteri sorulur. Ürün, termin, miktar ve
+ * sorumlu iş emri açıldıktan sonra detay ekranından girilir.
+ */
 export function NewWorkOrderDialog({
   open,
   onOpenChange,
@@ -46,13 +47,9 @@ export function NewWorkOrderDialog({
   } = useForm<CreateWorkOrderFormValues>({
     resolver: zodResolver(createWorkOrderSchema),
     defaultValues: {
+      title: '',
       customerId: '',
       customerName: '',
-      productId: '',
-      productName: '',
-      dueDate: '',
-      assigneeName: '',
-      note: '',
     },
   })
 
@@ -63,22 +60,25 @@ export function NewWorkOrderDialog({
       const optimistic: WorkOrder = {
         id: tempId,
         code: 'İE-…-••••',
+        title: payload.title,
         customerId: payload.customerId ?? null,
         customerName: payload.customerName ?? '',
-        productId: payload.productId ?? null,
-        productName: payload.productName ?? '',
+        productId: null,
+        productName: '',
         quantity: null,
         unit: null,
         status: 'bekliyor',
         progress: 0,
-        dueDate: new Date(payload.dueDate).toISOString(),
+        dueDate: null,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-        assigneeName: payload.assigneeName ?? null,
-        note: payload.note ?? null,
+        assigneeName: null,
+        note: null,
         quotes: [],
         approvedQuoteId: null,
         approvedAmount: null,
+        // Adimlar sunucuda acilista kopyalanir; iyimser kayitta henuz yok.
+        steps: [],
         activity: [],
       }
 
@@ -115,22 +115,33 @@ export function NewWorkOrderDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Yeni iş emri"
-      description="Müşteri, ürün ve termin girin. Miktar ve birim iş emri açıldıktan sonra eklenir."
+      description="Kısa bir başlık yazın ve müşteriyi seçin. Ürün, termin ve miktar iş emri açıldıktan sonra adımlar ilerledikçe girilir."
     >
       <form
         className="space-y-4"
         onSubmit={handleSubmit((values) =>
           createMutation.mutate({
+            title: values.title,
             customerId: values.customerId,
             customerName: values.customerName,
-            productId: values.productId,
-            productName: values.productName,
-            dueDate: values.dueDate,
-            assigneeName: values.assigneeName || null,
-            note: values.note || null,
           }),
         )}
       >
+        <Controller
+          name="title"
+          control={control}
+          render={({ field }) => (
+            <FormField
+              {...field}
+              id="title"
+              label="Başlık"
+              placeholder="Örn. Mutfak dolabı montajı"
+              autoComplete="off"
+              error={errors.title?.message}
+            />
+          )}
+        />
+
         <Controller
           name="customerId"
           control={control}
@@ -150,75 +161,6 @@ export function NewWorkOrderDialog({
               }}
               error={errors.customerId?.message ?? errors.customerName?.message}
             />
-          )}
-        />
-        <Controller
-          name="productId"
-          control={control}
-          render={({ field }) => (
-            <ProductPicker
-              id="productId"
-              value={
-                field.value
-                  ? {
-                      id: field.value,
-                      name: getValues('productName'),
-                      units: [],
-                    }
-                  : null
-              }
-              onChange={(product) => {
-                field.onChange(product?.id ?? '')
-                setValue('productName', product?.name ?? '', {
-                  shouldValidate: true,
-                })
-              }}
-              error={errors.productId?.message ?? errors.productName?.message}
-            />
-          )}
-        />
-        <Controller
-          name="dueDate"
-          control={control}
-          render={({ field }) => (
-            <FormField
-              {...field}
-              id="dueDate"
-              label="Termin"
-              type="date"
-              error={errors.dueDate?.message}
-            />
-          )}
-        />
-        <Controller
-          name="assigneeName"
-          control={control}
-          render={({ field }) => (
-            <FormField
-              {...field}
-              value={field.value ?? ''}
-              id="assigneeName"
-              label="Sorumlu (opsiyonel)"
-              error={errors.assigneeName?.message}
-            />
-          )}
-        />
-        <Controller
-          name="note"
-          control={control}
-          render={({ field }) => (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="note">Not (opsiyonel)</Label>
-              <Textarea
-                id="note"
-                value={field.value ?? ''}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                name={field.name}
-                ref={field.ref}
-                rows={3}
-              />
-            </div>
           )}
         />
 

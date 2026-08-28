@@ -1,9 +1,9 @@
 import { apiClient } from '@/lib/api'
 import type {
-  CreateUploadUrlInput,
+  FileListPurpose,
   FileOwnerEntity,
+  FilePurpose,
   StoredFile,
-  UploadTicket,
 } from '@/types/file.types'
 
 export const filesService = {
@@ -17,31 +17,42 @@ export const filesService = {
   async list(
     ownerEntity: FileOwnerEntity,
     ownerId: string,
+    purpose?: FileListPurpose,
   ): Promise<StoredFile[]> {
     const response = await apiClient.get<StoredFile[]>('/files', {
-      params: { ownerEntity, ownerId },
+      params: purpose
+        ? { ownerEntity, ownerId, purpose }
+        : { ownerEntity, ownerId },
     })
     return response.data
   },
 
-  async createUploadUrl(payload: CreateUploadUrlInput): Promise<UploadTicket> {
-    const response = await apiClient.post<UploadTicket>(
-      '/files/upload-url',
-      payload,
-    )
+  async upload(
+    file: File,
+    input: {
+      ownerEntity: FileOwnerEntity
+      ownerId: string
+      purpose?: FilePurpose
+    },
+  ): Promise<StoredFile> {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('ownerEntity', input.ownerEntity)
+    form.append('ownerId', input.ownerId)
+
+    if (input.purpose) {
+      form.append('purpose', input.purpose)
+    }
+
+    const response = await apiClient.post<StoredFile>('/files', form)
     return response.data
   },
 
-  async confirm(key: string): Promise<StoredFile> {
-    const response = await apiClient.post<StoredFile>('/files/confirm', { key })
+  async download(id: string): Promise<Blob> {
+    const response = await apiClient.get<Blob>(`/files/${id}/content`, {
+      responseType: 'blob',
+    })
     return response.data
-  },
-
-  async getDownloadUrl(id: string): Promise<string> {
-    const response = await apiClient.get<{ url: string }>(
-      `/files/${id}/download-url`,
-    )
-    return response.data.url
   },
 
   async remove(id: string): Promise<void> {

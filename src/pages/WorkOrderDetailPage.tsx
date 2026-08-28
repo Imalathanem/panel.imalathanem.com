@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { AddNoteForm } from '@/components/work-orders/AddNoteForm'
 import { QuoteSection } from '@/components/work-orders/QuoteSection'
 import { EditWorkOrderDialog } from '@/components/work-orders/EditWorkOrderDialog'
+import { WorkOrderStepWizard } from '@/components/work-orders/WorkOrderStepWizard'
 import { ProcessRail } from '@/components/process/ProcessRail'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -89,6 +90,8 @@ export function WorkOrderDetailPage() {
 
   return (
     <DetailBody
+      /* Kayıt değişince yerel durum (açık adım, süreç katlaması) sıfırlanır. */
+      key={detailQuery.data.id}
       order={detailQuery.data}
       processSteps={processSteps}
       canEdit={canCreateWorkOrder(profile?.user.role)}
@@ -124,12 +127,75 @@ function DetailBody({
   onAdvance: () => void
 }) {
   const [editOpen, setEditOpen] = useState(false)
+  // Adım taşıyan iş emirleri sihirbazla ilerler; eski kayıtlar durum
+  // ilerletme akışında kalır (steps alanı sonradan eklendi, migration yok).
+  const hasSteps = order.steps.length > 0
   const upcoming = nextStatus(order.status)
   const overdue = isOverdue(order.dueDate, order.status)
   const position = deriveStepPosition(
     processSteps,
     order.status,
     order.progress,
+  )
+
+  // Devam eden adım sayfanın en üstünde durur: sıradaki iş için aşağı inilmez.
+  const pendingStep = order.steps.find((step) => step.status !== 'tamamlandi')
+  const processDone = hasSteps ? !pendingStep : order.status === 'tamamlandi'
+  // Sıra teklifteyse Teklifler bölümü sürecin hemen altına çıkar. Bölüm iki
+  // kez çizilmez: AddQuoteForm sabit id kullanıyor, kopyası DOM ile çakışır.
+  // Eski kayıtlarda adım yok; sıra teklifte mi sorusu duruma göre türetilir.
+  const quotePromoted = hasSteps
+    ? pendingStep?.key === 'teklif'
+    : !processDone && position.currentStep === 'teklif'
+  // Süreç bittiğinde adımlar kapalı açılır; kullanıcı isterse geri açar.
+  const [processOpen, setProcessOpen] = useState(!processDone)
+
+  const quotesSection = <QuoteSection order={order} canManage={canQuote} />
+
+  const processBody = hasSteps ? (
+    <WorkOrderStepWizard order={order} />
+  ) : (
+    <section className="rounded-lg border border-border bg-card p-5">
+      <h2 className="mb-4 text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase">
+        Süreç
+      </h2>
+      {processSteps.length > 0 ? (
+        <div className="space-y-3">
+          <ProcessRail
+            steps={processSteps}
+            currentStep={position.currentStep}
+            completedSteps={position.completedSteps}
+          />
+          <ul className="space-y-2">
+            {processSteps.map((step) => {
+              const done = position.completedSteps.includes(step)
+              const current = position.currentStep === step
+              return (
+                <li
+                  key={step}
+                  className={cn(
+                    'rounded-md border px-3 py-2 text-sm',
+                    current && 'border-primary bg-primary/5 font-semibold',
+                    done &&
+                      !current &&
+                      'border-status-ok/30 text-muted-foreground',
+                    !done && !current && 'border-border text-muted-foreground',
+                  )}
+                >
+                  {PROCESS_STEP_LABELS[step]}
+                  {current ? ' · devam ediyor' : null}
+                  {done && !current ? ' · tamam' : null}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Süreç adımı tanımlı değil.
+        </p>
+      )}
+    </section>
   )
 
   return (
@@ -144,15 +210,28 @@ function DetailBody({
             İş emirleri
           </Link>
         }
+        /* Baslik alani sonradan eklendi: bos olan eski kayitlarda kod basliga
+           yukselir, boylece hicbir kayit adsiz gorunmez. */
         title={
-          <span className="mono flex flex-wrap items-center gap-3">
-            {order.code}
+          <span className="flex flex-wrap items-center gap-3">
+            <span className={order.title ? undefined : 'mono'}>
+              {order.title || order.code}
+            </span>
             <StatusChip tone={STATUS_TONE[order.status]}>
               {WORK_ORDER_STATUS_LABELS[order.status]}
             </StatusChip>
           </span>
         }
-        description={`${order.customerName} · ${order.productName}`}
+        /* Urun acilista girilmemis olabilir; yoksa ayrac da gorunmemeli. */
+        description={
+          [
+            order.title ? order.code : null,
+            order.customerName,
+            order.productName || null,
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        }
         actions={
           <DetailActions
             canEdit={canEdit}
@@ -164,7 +243,7 @@ function DetailBody({
             confirmTitle="İş emrini sil"
             confirmDescription={`${order.code} silinecek. Bağlı üretim ve sevkiyat kayıtları kalır.`}
             primary={
-              canAdvance && upcoming ? (
+              canAdvance && upcoming && !hasSteps ? (
                 <Button type="button" onClick={onAdvance} disabled={advancing}>
                   {advancing
                     ? 'Güncelleniyor...'
@@ -184,6 +263,47 @@ function DetailBody({
 
       <Meter value={order.progress} className="h-2" />
 
+      {processDone && !processOpen ? (
+        <section className="rounded-lg border border-border bg-card px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase">
+                Süreç
+              </h2>
+              <StatusChip tone="ok">Tüm adımlar tamamlandı</StatusChip>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setProcessOpen(true)}
+            >
+              <ChevronDown className="size-3.5" aria-hidden="true" />
+              Adımları göster
+            </Button>
+          </div>
+        </section>
+      ) : (
+        <div className="space-y-2">
+          {processDone ? (
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setProcessOpen(false)}
+              >
+                <ChevronUp className="size-3.5" aria-hidden="true" />
+                Adımları gizle
+              </Button>
+            </div>
+          ) : null}
+          {processBody}
+        </div>
+      )}
+
+      {quotePromoted ? quotesSection : null}
+
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <section className="rounded-lg border border-border bg-card p-5">
           <h2 className="mb-4 text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase">
@@ -198,7 +318,7 @@ function DetailBody({
             />
             <DetailItem
               label="Ürün"
-              value={order.productName}
+              value={order.productName || '—'}
               /* Stoktan seçilmişse karta gider; serbest metin kayıtlarda link yok. */
               href={order.productId ? `/stok/${order.productId}` : undefined}
             />
@@ -230,83 +350,39 @@ function DetailBody({
           </dl>
         </section>
 
-        <div className="space-y-6">
-          <section className="rounded-lg border border-border bg-card p-5">
-            <h2 className="mb-4 text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase">
-              Süreç
-            </h2>
-            {processSteps.length > 0 ? (
-              <div className="space-y-3">
-                <ProcessRail
-                  steps={processSteps}
-                  currentStep={position.currentStep}
-                  completedSteps={position.completedSteps}
-                />
-                <ul className="space-y-2">
-                  {processSteps.map((step) => {
-                    const done = position.completedSteps.includes(step)
-                    const current = position.currentStep === step
-                    return (
-                      <li
-                        key={step}
-                        className={cn(
-                          'rounded-md border px-3 py-2 text-sm',
-                          current && 'border-primary bg-primary/5 font-semibold',
-                          done &&
-                            !current &&
-                            'border-status-ok/30 text-muted-foreground',
-                          !done &&
-                            !current &&
-                            'border-border text-muted-foreground',
-                        )}
-                      >
-                        {PROCESS_STEP_LABELS[step]}
-                        {current ? ' · devam ediyor' : null}
-                        {done && !current ? ' · tamam' : null}
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Süreç adımı tanımlı değil.
-              </p>
-            )}
-          </section>
+        <section className="rounded-lg border border-border bg-card p-5">
+          <h2 className="mb-4 text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase">
+            Hareketler
+          </h2>
 
-          <section className="rounded-lg border border-border bg-card p-5">
-            <h2 className="mb-4 text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase">
-              Hareketler
-            </h2>
+          <AddNoteForm workOrderId={order.id} />
 
-            <AddNoteForm workOrderId={order.id} />
-
-            <ul className="space-y-3">
-              {order.activity.map((item) => (
-                <li
-                  key={item.id}
-                  className="border-b border-border/60 pb-3 last:border-0 last:pb-0"
-                >
-                  <p className="text-sm">{item.message}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {item.actorName}
-                    {' · '}
-                    <span className="mono">{formatDateTimeTr(item.at)}</span>
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
+          <ul className="space-y-3">
+            {order.activity.map((item) => (
+              <li
+                key={item.id}
+                className="border-b border-border/60 pb-3 last:border-0 last:pb-0"
+              >
+                <p className="text-sm">{item.message}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {item.actorName}
+                  {' · '}
+                  <span className="mono">{formatDateTimeTr(item.at)}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
 
-      <QuoteSection order={order} canManage={canQuote} />
+      {quotePromoted ? null : quotesSection}
 
       <FileAttachments
         ownerEntity="work_order"
         ownerId={order.id}
         canManage={canEdit}
+        purpose="untagged"
+        emptyHint="Henüz dosya yok. Teklif belgesi veya iş fotoğrafı ekleyebilirsiniz."
       />
 
       <EntityAuditTrail entity="work_order" entityId={order.id} />

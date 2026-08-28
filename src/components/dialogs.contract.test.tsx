@@ -159,19 +159,20 @@ describe('oluşturma diyaloglarının gövde sözleşmesi', () => {
     )
   })
 
-  it('iş emri: seçicilerden gelen ad alanları gövdeye sızmaz', async () => {
+  it('iş emri: açılışta yalnızca başlık ve müşteri alanları gövdeye girer', async () => {
     vi.mocked(workOrdersService.create).mockResolvedValue({
       id: 'wo1',
       code: 'İE-2026-0001',
+      title: 'Mutfak dolabı',
       customerId: 'c1',
       customerName: 'Test Mobilya',
-      productId: 'st1',
-      productName: 'MDF 18mm',
-      quantity: 1,
-      unit: 'metre',
+      productId: null,
+      productName: '',
+      quantity: null,
+      unit: null,
       status: 'bekliyor',
       progress: 0,
-      dueDate: '',
+      dueDate: null,
       createdAt: '',
       updatedAt: '',
       assigneeName: null,
@@ -179,39 +180,32 @@ describe('oluşturma diyaloglarının gövde sözleşmesi', () => {
       quotes: [],
       approvedQuoteId: null,
       approvedAmount: null,
+      steps: [],
       activity: [],
     })
 
     renderInApp(<NewWorkOrderDialog open onOpenChange={vi.fn()} />)
 
+    await userEvent.type(screen.getByLabelText('Başlık'), 'Mutfak dolabı')
+
     // Müşteri seçicisi: odaklan, listeden seç.
     await userEvent.click(screen.getByLabelText('Müşteri'))
     await userEvent.click(await screen.findByText('Test Mobilya'))
 
-    // Ürün seçicisi stok kartlarından besleniyor.
-    await userEvent.click(screen.getByLabelText('Ürün'))
-    await userEvent.click(await screen.findByText('MDF 18mm'))
+    // Ürün, termin, miktar ve sorumlu açılışta sorulmaz: adımlar ilerledikçe
+    // detay ekranından girilir.
+    expect(screen.queryByLabelText('Ürün')).toBeNull()
+    expect(screen.queryByLabelText('Termin')).toBeNull()
 
-    await userEvent.type(screen.getByLabelText('Termin'), '2026-10-01')
     await userEvent.click(screen.getByRole('button', { name: 'Oluştur' }))
 
     await waitFor(() => expect(workOrdersService.create).toHaveBeenCalled())
 
     const payload = vi.mocked(workOrdersService.create).mock.calls[0]?.[0]
-    expect(payload?.productId).toBe('st1')
-    // Miktar ve birim acilista sorulmuyor; govdeye de girmemeli.
-    expect(payload).not.toHaveProperty('quantity')
-    expect(payload).not.toHaveProperty('unit')
+    expect(payload?.customerId).toBe('c1')
+    expect(payload?.title).toBe('Mutfak dolabı')
     expect(Object.keys(payload ?? {}).sort()).toEqual(
-      [
-        'assigneeName',
-        'customerId',
-        'customerName',
-        'dueDate',
-        'note',
-        'productId',
-        'productName',
-      ].sort(),
+      ['customerId', 'customerName', 'title'].sort(),
     )
   })
 })

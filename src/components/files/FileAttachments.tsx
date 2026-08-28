@@ -11,8 +11,9 @@ import { formatBytes, isImage, validateFile } from '@/lib/files'
 import { filesService } from '@/services/files.service'
 import {
   ALLOWED_CONTENT_TYPES,
-  type AllowedContentType,
+  type FileListPurpose,
   type FileOwnerEntity,
+  type FilePurpose,
   type StoredFile,
 } from '@/types/file.types'
 
@@ -21,23 +22,32 @@ interface FileAttachmentsProps {
   ownerId: string
   /** Yükleme ve silme yetkisi; yoksa yalnızca liste görünür. */
   canManage: boolean
+  /** `olcu` adım ekleri; `untagged` genel dosyalar. Verilmezse hepsi. */
+  purpose?: FileListPurpose
+  heading?: string
+  emptyHint?: string
+  variant?: 'section' | 'embedded'
 }
 
 /**
- * Dosyalar tarayıcıdan doğrudan R2'ye gider; API yalnızca imzalı bağlantı
- * üretir ve yükleme sonrası kaydı doğrular. Böylece büyük dosyalar
- * sunucudan geçmez.
+ * Dosyalar API üzerinden R2'ye yazılır; tarayıcı bucket veya imzalı URL görmez.
  */
 export function FileAttachments({
   ownerEntity,
   ownerId,
   canManage,
+  purpose,
+  heading = 'Dosyalar',
+  emptyHint = 'Henüz dosya yok. Fotoğraf, ölçü veya teklif belgesi ekleyebilirsiniz.',
+  variant = 'section',
 }: FileAttachmentsProps) {
   const queryClient = useQueryClient()
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<string[]>([])
   const [toDelete, setToDelete] = useState<StoredFile | null>(null)
+  const uploadPurpose: FilePurpose | undefined =
+    purpose === 'untagged' || purpose === undefined ? undefined : purpose
 
   const statusQuery = useQuery({
     queryKey: ['files', 'status'],
@@ -48,8 +58,8 @@ export function FileAttachments({
   const configured = statusQuery.data?.configured ?? false
 
   const listQuery = useQuery({
-    queryKey: ['files', ownerEntity, ownerId],
-    queryFn: () => filesService.list(ownerEntity, ownerId),
+    queryKey: ['files', ownerEntity, ownerId, purpose ?? 'all'],
+    queryFn: () => filesService.list(ownerEntity, ownerId, purpose),
     enabled: configured,
   })
 
@@ -66,27 +76,11 @@ export function FileAttachments({
   })
 
   const uploadOne = async (file: File): Promise<void> => {
-    const ticket = await filesService.createUploadUrl({
-      name: file.name,
-      contentType: file.type as AllowedContentType,
-      size: file.size,
+    await filesService.upload(file, {
       ownerEntity,
       ownerId,
+      ...(uploadPurpose ? { purpose: uploadPurpose } : {}),
     })
-
-    const put = await fetch(ticket.uploadUrl, {
-      method: 'PUT',
-      headers: { 'Content-Type': file.type },
-      body: file,
-    })
-
-    if (!put.ok) {
-      throw new Error(
-        'Dosya depoya yüklenemedi. Bucket CORS ayarlarını kontrol edin.',
-      )
-    }
-
-    await filesService.confirm(ticket.key)
   }
 
   const handleFiles = async (fileList: FileList | null): Promise<void> => {
@@ -120,10 +114,21 @@ export function FileAttachments({
   }
 
   const openFile = async (file: StoredFile): Promise<void> => {
+    const tab = window.open('about:blank', '_blank')
+
     try {
-      const url = file.publicUrl ?? (await filesService.getDownloadUrl(file.id))
-      window.open(url, '_blank', 'noopener,noreferrer')
+      const blob = await filesService.download(file.id)
+      const url = URL.createObjectURL(blob)
+
+      if (tab) {
+        tab.location.replace(url)
+      } else {
+        window.open(url, '_blank', 'noopener,noreferrer')
+      }
+
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
     } catch (error) {
+      tab?.close()
       toast.error(getApiErrorMessage(error))
     }
   }
@@ -132,12 +137,26 @@ export function FileAttachments({
     return null
   }
 
+  const shellClass =
+    variant === 'embedded'
+      ? 'space-y-3'
+      : 'rounded-lg border border-border bg-card p-5'
+
+  const headingClass =
+    variant === 'embedded'
+      ? 'text-sm font-medium'
+      : 'text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase'
+
   return (
-    <section className="rounded-lg border border-border bg-card p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase">
-          Dosyalar
-        </h2>
+    <section className={shellClass}>
+      <div
+        className={
+          variant === 'embedded'
+            ? 'flex flex-wrap items-center justify-between gap-3'
+            : 'mb-4 flex flex-wrap items-center justify-between gap-3'
+        }
+      >
+        <h2 className={headingClass}>{heading}</h2>
 
         {configured && canManage ? (
           <>
@@ -179,9 +198,7 @@ export function FileAttachments({
           {getApiErrorMessage(listQuery.error)}
         </p>
       ) : listQuery.data.length === 0 && pending.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Henüz dosya yok. Fotoğraf, ölçü veya teklif belgesi ekleyebilirsiniz.
-        </p>
+        <p className="text-sm text-muted-foreground">{emptyHint}</p>
       ) : (
         <ul className="divide-y divide-border/60">
           {pending.map((name) => (

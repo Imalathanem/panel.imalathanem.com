@@ -44,12 +44,12 @@ export function DashboardPage() {
     queryFn: workOrdersService.getStats,
   })
 
+  // Onbellekte sayfalama zarfi durmali: iyimser ekleme ['work-orders','list']
+  // onekindeki tum sorgulara yaziyor, dizi tutan sorgu o akisi kirar.
   const recentQuery = useQuery({
     queryKey: ['work-orders', 'list', { limit: 5, sort: 'yeni' }],
-    queryFn: async () => {
-      const page = await workOrdersService.list({ limit: 5, sort: 'yeni' })
-      return page.items
-    },
+    queryFn: () => workOrdersService.list({ limit: 5, sort: 'yeni' }),
+    select: (page) => page.items,
   })
 
   // Gecikme ve kritik stok is emri stats'inda yok; rapor ozetinden gelir.
@@ -177,6 +177,11 @@ export function DashboardPage() {
                         >
                           {order.code}
                         </Link>
+                        {order.title ? (
+                          <p className="mt-0.5 text-sm font-medium">
+                            {order.title}
+                          </p>
+                        ) : null}
                         <Meter
                           value={order.progress}
                           className="mt-1.5 max-w-28"

@@ -130,7 +130,7 @@ export function WorkOrdersPage() {
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Kod, müşteri veya ürün ara…"
+            placeholder="Kod, başlık, müşteri veya ürün ara…"
             className="pl-9"
             aria-label="İş emri ara"
           />
@@ -269,6 +269,11 @@ export function WorkOrdersPage() {
                         <p className="mono text-sm font-semibold">
                           {order.code}
                         </p>
+                        {order.title ? (
+                          <p className="mt-0.5 text-sm font-medium">
+                            {order.title}
+                          </p>
+                        ) : null}
                         <p className="mt-0.5 text-sm text-muted-foreground">
                           {order.customerName}
                         </p>
@@ -331,10 +336,16 @@ function OrderTableRow({ order }: { order: WorkOrder }) {
         >
           {order.code}
         </Link>
+        {/* Baslik alani sonradan eklendi: eski kayitlarda bos, satir kod ile kalir. */}
+        {order.title ? (
+          <p className="mt-0.5 text-sm font-medium">{order.title}</p>
+        ) : null}
         <Meter value={order.progress} className="mt-1.5 max-w-36" />
       </TableCell>
       <TableCell className="hidden sm:table-cell">{order.customerName}</TableCell>
-      <TableCell className="hidden lg:table-cell">{order.productName}</TableCell>
+      <TableCell className="hidden lg:table-cell">
+        {order.productName || '—'}
+      </TableCell>
       <TableCell className="mono hidden text-right md:table-cell">
         {formatQuantityWithUnit(order.quantity, order.unit)}
       </TableCell>

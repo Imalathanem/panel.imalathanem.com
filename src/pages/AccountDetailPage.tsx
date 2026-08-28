@@ -184,12 +184,12 @@ export function AccountDetailPage() {
 
 /** Bu carinin iş emirleri. Aynı müşteriye açılan tüm işler tek yerde görünür. */
 function CustomerWorkOrders({ customerId }: { customerId: string }) {
+  // Zarf onbellekte kalir, bilesene yalnizca items verilir; iyimser ekleme
+  // bu sorguyu da onek uzerinden guncelledigi icin sekil ayni olmali.
   const ordersQuery = useQuery({
     queryKey: ['work-orders', 'list', { customerId }],
-    queryFn: async () => {
-      const page = await workOrdersService.list({ customerId })
-      return page.items
-    },
+    queryFn: () => workOrdersService.list({ customerId }),
+    select: (page) => page.items,
   })
 
   return (
@@ -231,7 +231,7 @@ function CustomerWorkOrders({ customerId }: { customerId: string }) {
                     {order.code}
                   </p>
                   <p className="truncate text-sm text-muted-foreground">
-                    {order.productName}
+                    {order.title || order.productName || '—'}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">

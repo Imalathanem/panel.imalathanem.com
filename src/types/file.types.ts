@@ -17,6 +17,12 @@ export type FileOwnerEntity =
   | 'customer'
   | 'stock'
 
+export const FILE_PURPOSES = ['olcu'] as const
+
+export type FilePurpose = (typeof FILE_PURPOSES)[number]
+
+export type FileListPurpose = FilePurpose | 'untagged'
+
 export interface StoredFile {
   id: string
   name: string
@@ -24,21 +30,7 @@ export interface StoredFile {
   size: number
   ownerEntity: FileOwnerEntity
   ownerId: string
+  purpose: FilePurpose | null
   uploadedByName: string
   createdAt: string
-  publicUrl: string | null
-}
-
-export interface UploadTicket {
-  key: string
-  uploadUrl: string
-  expiresIn: number
-}
-
-export interface CreateUploadUrlInput {
-  name: string
-  contentType: AllowedContentType
-  size: number
-  ownerEntity: FileOwnerEntity
-  ownerId: string
 }

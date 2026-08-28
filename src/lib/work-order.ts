@@ -63,7 +63,9 @@ export function nextStatus(status: WorkOrderStatus): WorkOrderStatus | null {
   return STATUS_FLOW[index + 1] ?? null
 }
 
-export function formatDateTr(iso: string): string {
+/** Termin acilista girilmemis olabilir; bos tarih cizgi olarak gorunur. */
+export function formatDateTr(iso: string | null): string {
+  if (!iso) return '—'
   return new Intl.DateTimeFormat('tr-TR', {
     day: 'numeric',
     month: 'short',
@@ -97,7 +99,12 @@ export function formatQuantityWithUnit(
     : formatQuantity(quantity)
 }
 
-export function isOverdue(dueDate: string, status: WorkOrderStatus): boolean {
+export function isOverdue(
+  dueDate: string | null,
+  status: WorkOrderStatus,
+): boolean {
+  // Termin girilmemisse gecikme de yok.
+  if (!dueDate) return false
   if (status === 'tamamlandi') return false
   const due = new Date(dueDate)
   const today = new Date()

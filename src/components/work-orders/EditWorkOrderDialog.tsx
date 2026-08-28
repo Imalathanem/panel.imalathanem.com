@@ -29,9 +29,9 @@ interface EditWorkOrderDialogProps {
   order: WorkOrder
 }
 
-/** Termin `<input type="date">` icin YYYY-MM-DD ister. */
-function toDateInput(iso: string): string {
-  return iso.slice(0, 10)
+/** Termin `<input type="date">` icin YYYY-MM-DD ister; girilmemisse bos. */
+function toDateInput(iso: string | null): string {
+  return iso ? iso.slice(0, 10) : ''
 }
 
 export function EditWorkOrderDialog({
@@ -69,6 +69,7 @@ export function EditWorkOrderDialog({
   } = useForm<UpdateWorkOrderFormValues>({
     resolver: zodResolver(updateWorkOrderSchema),
     defaultValues: {
+      title: order.title ?? '',
       // Serbest metinle acilmis eski kayitlarda cari bagi yok; secim zorunlu olur.
       customerId: order.customerId ?? '',
       customerName: order.customerName,
@@ -86,13 +87,17 @@ export function EditWorkOrderDialog({
   const updateMutation = useMutation({
     mutationFn: (values: UpdateWorkOrderFormValues) =>
       workOrdersService.update(order.id, {
+        // Bos baslik "henuz girilmedi" demek; istekten cikarilir.
+        title: values.title || undefined,
         customerId: values.customerId,
         productId: values.productId || undefined,
-        productName: values.productName,
+        // Ürün ve termin açılışta boş kalabilir. Boş değer "henüz girilmedi"
+        // demek; null "temizle" demek olacağı için alan istekten çıkarılır.
+        productName: values.productName || undefined,
         // Boş bırakmak alanı temizler: null gönderilir, eski değer kalmaz.
         quantity: values.quantity === '' ? null : values.quantity,
         unit: values.unit === '' ? null : values.unit,
-        dueDate: values.dueDate,
+        dueDate: values.dueDate || undefined,
         assigneeName: values.assigneeName || null,
         note: values.note || null,
       }),
@@ -115,6 +120,20 @@ export function EditWorkOrderDialog({
         className="space-y-4"
         onSubmit={handleSubmit((values) => updateMutation.mutate(values))}
       >
+        <Controller
+          name="title"
+          control={control}
+          render={({ field }) => (
+            <FormField
+              {...field}
+              id="edit-wo-title"
+              label="Başlık"
+              placeholder="Örn. Mutfak dolabı montajı"
+              autoComplete="off"
+              error={errors.title?.message}
+            />
+          )}
+        />
         <Controller
           name="customerId"
           control={control}
@@ -168,7 +187,11 @@ export function EditWorkOrderDialog({
                   })
                 }
               }}
-              legacyName={order.productId ? undefined : order.productName}
+              legacyName={
+                !order.productId && order.productName
+                  ? order.productName
+                  : undefined
+              }
               error={errors.productId?.message ?? errors.productName?.message}
             />
           )}
@@ -219,7 +242,7 @@ export function EditWorkOrderDialog({
             <FormField
               {...field}
               id="edit-wo-due"
-              label="Termin"
+              label="Termin (opsiyonel)"
               type="date"
               error={errors.dueDate?.message}
             />

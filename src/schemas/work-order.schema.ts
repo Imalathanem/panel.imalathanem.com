@@ -2,29 +2,45 @@ import { z } from 'zod'
 import { WORK_ORDER_UNITS } from '@/types/work-order.types'
 
 /**
- * Açılışta miktar ve birim sorulmaz: iş emri açıldıktan sonra düzenleme
- * ekranından girilir. Bu yüzden yalnızca güncelleme şemasında yer alırlar.
+ * Açılışta başlık ve müşteri sorulur. Ürün, termin, miktar, birim, sorumlu ve
+ * not iş emri açıldıktan sonra süreç adımları ilerledikçe düzenleme
+ * ekranından girilir.
  */
 export const createWorkOrderSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(2, 'Başlık en az 2 karakter olmalı')
+    .max(200, 'Başlık en fazla 200 karakter'),
   customerId: z.string().min(1, 'Müşteri seçin'),
   customerName: z.string().trim().min(2, 'Müşteri seçin'),
-  /** Ürün stok kartından seçilir; ad karttan gelir. */
-  productId: z.string().min(1, 'Ürün seçin'),
-  productName: z.string().trim().min(2, 'Ürün seçin'),
-  dueDate: z.string().min(1, 'Termin tarihi gerekli'),
-  assigneeName: z.string().trim().optional().nullable(),
-  note: z.string().trim().optional().nullable(),
 })
 
 export type CreateWorkOrderFormValues = z.infer<typeof createWorkOrderSchema>
 
 /**
- * Düzenlemede ürün bağı zorunlu değil: serbest metinle açılmış eski iş
- * emirlerinde stok kartı yok, kullanıcı yalnızca notu düzeltmek isteyebilir.
- * Miktar ve birim de boş bırakılabilir — henüz belli değilse kayıt boş kalır.
+ * Düzenleme şeması açılış şemasını genişletmez: açılışta sorulmayan alanların
+ * tamamı burada yaşar. Hiçbiri zorunlu değil — iş emri müşteri ile açılır,
+ * kalanlar zamanla dolar, kullanıcı yalnızca bildiği alanı kaydedebilmeli.
+ * Boş string "henüz girilmedi" demek; istek gövdesine hiç konmaz.
  */
-export const updateWorkOrderSchema = createWorkOrderSchema.extend({
+export const updateWorkOrderSchema = z.object({
+  // Baslik acilista zorunlu; alan oncesi acilmis eski kayitlarda bos olabilir,
+  // duzenlemede bos birakilabilsin diye burada zorunlu degil.
+  title: z.union([
+    z.literal(''),
+    z.string().trim().min(2, 'Başlık en az 2 karakter olmalı').max(200, 'Başlık en fazla 200 karakter'),
+  ]),
+  customerId: z.string().min(1, 'Müşteri seçin'),
+  customerName: z.string().trim().min(2, 'Müşteri seçin'),
   productId: z.string().optional(),
+  productName: z.union([
+    z.literal(''),
+    z.string().trim().min(2, 'Ürün adı en az 2 karakter olmalı'),
+  ]),
+  dueDate: z.string(),
+  assigneeName: z.string().trim().optional().nullable(),
+  note: z.string().trim().optional().nullable(),
   // Boş string "girilmedi" demek. Mesajlar dal üzerinde tanımlı: zod union
   // hatasında dalın kendi metnini yüzeye çıkarır, union seviyesindekini değil.
   quantity: z.union([

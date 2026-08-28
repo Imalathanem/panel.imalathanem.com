@@ -1,4 +1,4 @@
-import type { UserRole } from '@/lib/process'
+import { STEP_TO_ROLES, type ProcessStep, type UserRole } from '@/lib/process'
 
 export function canManageTeam(role: UserRole | undefined): boolean {
   return role === 'owner'
@@ -14,6 +14,19 @@ export function canCreateWorkOrder(role: UserRole | undefined): boolean {
 
 export function canAdvanceWorkOrder(role: UserRole | undefined): boolean {
   return role === 'owner' || role === 'usta' || role === 'sofor'
+}
+
+/**
+ * Adım kaydetme yetkisi adıma bağlıdır: adımın rolü ya da sahip.
+ * Sunucu da aynı kuralı uygular (STEP_TO_ROLES + owner).
+ */
+export function canSaveWorkOrderStep(
+  role: UserRole | undefined,
+  step: ProcessStep,
+): boolean {
+  if (role === 'owner') return true
+  if (!role) return false
+  return STEP_TO_ROLES[step].some((allowed) => allowed === role)
 }
 
 export function canManageStock(role: UserRole | undefined): boolean {
