@@ -169,4 +169,11 @@ describe('iş emri adım sihirbazı', () => {
       }),
     )
   })
+
+  it('tamamlanan adımı geçmiş adımlar listesinde gösterir', () => {
+    renderWizard()
+
+    expect(screen.getByText('Geçmiş adımlar')).toBeInTheDocument()
+    expect(screen.getByText('120x80')).toBeInTheDocument()
+  })
 })
