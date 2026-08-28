@@ -1,3 +1,5 @@
+import type { ProcessStep, UserRole } from '@/lib/process'
+
 export const WORK_ORDER_STATUSES = [
   'bekliyor',
   'uretimde',
@@ -38,25 +40,53 @@ export interface WorkOrderActivity {
   id: string
   at: string
   actorName: string
-  type: 'created' | 'status' | 'note' | 'quote'
+  type: 'created' | 'status' | 'note' | 'quote' | 'step'
   message: string
+}
+
+export const WORK_ORDER_STEP_STATUSES = ['bekliyor', 'tamamlandi'] as const
+
+export type WorkOrderStepStatus = (typeof WORK_ORDER_STEP_STATUSES)[number]
+
+/**
+ * İş emri açılırken organizasyonun o anki adım seti ve sırası kopyalanır.
+ * Ayarlar’da sonradan yapılan değişiklik açık iş emrini etkilemez.
+ */
+export interface WorkOrderStep {
+  key: ProcessStep
+  order: number
+  status: WorkOrderStepStatus
+  data: Record<string, unknown> | null
+  savedAt: string | null
+  savedBy: string | null
+}
+
+/** Adım ataması için ekip listesi satırı (GET /work-orders/step-members/:key). */
+export interface StepMember {
+  id: string
+  name: string
+  role: UserRole
 }
 
 export interface WorkOrder {
   id: string
   code: string
+  /** İşin kısa başlığı. Alan sonradan eklendi: eski kayıtlarda boş string. */
+  title: string
   /** Cari karta referans. Serbest metinle açılan eski kayıtlarda null. */
   customerId: string | null
   customerName: string
   /** Stok kartına referans. Serbest metinle açılan eski kayıtlarda null. */
   productId: string | null
+  /** Açılışta girilmemiş olabilir; boş string "henüz belli değil" demek. */
   productName: string
   /** Açılışta girilmemiş olabilir; iş emri açıldıktan sonra doldurulur. */
   quantity: number | null
   unit: WorkOrderUnit | null
   status: WorkOrderStatus
   progress: number
-  dueDate: string
+  /** Açılışta girilmemiş olabilir; iş emri açıldıktan sonra doldurulur. */
+  dueDate: string | null
   createdAt: string
   updatedAt: string
   assigneeName: string | null
@@ -65,6 +95,9 @@ export interface WorkOrder {
   /** Onaylı teklifin kimliği ve tutarı; quotes dizisinden türetilir. */
   approvedQuoteId: string | null
   approvedAmount: number | null
+  /** Alan sonradan eklendi: eski kayıtlarda boş dizi — sihirbaz yerine
+   *  durum ilerletme akışı geçerlidir. */
+  steps: WorkOrderStep[]
   activity: WorkOrderActivity[]
 }
 
@@ -94,17 +127,18 @@ export interface WorkOrderListParams {
   limit?: number
 }
 
+/**
+ * Açılışta yalnızca müşteri sorulur. Ürün, termin, sorumlu ve not iş emri
+ * açıldıktan sonra süreç adımları ilerledikçe girilir.
+ */
 export interface CreateWorkOrderInput {
+  title: string
   customerId?: string | null
   customerName?: string
-  productId?: string | null
-  productName?: string
-  dueDate: string
-  assigneeName?: string | null
-  note?: string | null
 }
 
 export interface UpdateWorkOrderInput {
+  title?: string
   customerId?: string
   productId?: string
   productName?: string

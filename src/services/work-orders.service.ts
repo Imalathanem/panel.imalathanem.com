@@ -1,9 +1,11 @@
 import { apiClient } from '@/lib/api'
+import type { ProcessStep } from '@/lib/process'
 import type { Paginated } from '@/types/auth.types'
 import type {
   CreateQuoteInput,
   QuoteStatus,
   CreateWorkOrderInput,
+  StepMember,
   WorkOrder,
   WorkOrderListParams,
   WorkOrderStats,
@@ -91,6 +93,30 @@ export const workOrdersService = {
     const response = await apiClient.patch<WorkOrder>(
       `/work-orders/${id}/quotes/${quoteId}`,
       { status },
+    )
+    return response.data
+  },
+
+  /** Adım ataması için ekip listesi; rol sunucuda `:key`'den türer. */
+  async listStepMembers(key: ProcessStep): Promise<StepMember[]> {
+    const response = await apiClient.get<StepMember[]>(
+      `/work-orders/step-members/${key}`,
+    )
+    return response.data
+  },
+
+  /**
+   * Adım kaydı. Sunucu, kendinden önceki adımlar kaydedilmemişse 400 döner —
+   * sihirbazdaki buton kilidi tek başına yeterli değil.
+   */
+  async saveStep(
+    id: string,
+    key: ProcessStep,
+    payload: Record<string, unknown>,
+  ): Promise<WorkOrder> {
+    const response = await apiClient.put<WorkOrder>(
+      `/work-orders/${id}/steps/${key}`,
+      payload,
     )
     return response.data
   },
