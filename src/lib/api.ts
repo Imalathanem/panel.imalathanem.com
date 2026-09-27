@@ -1,37 +1,72 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
-import type { ApiErrorResponse, AuthSession } from '../types/auth.types'
+import type { ApiErrorResponse } from '../types/auth.types'
 
-const ACCESS_TOKEN_KEY = 'imalathanem.accessToken'
-const REFRESH_TOKEN_KEY = 'imalathanem.refreshToken'
+/**
+ * Tokenlar tarayici deposunda tutulmaz:
+ * - access token yalnizca bellekte (sayfa yenilenince cerezle yeniden alinir)
+ * - refresh token sunucunun httpOnly cerezinde; betik hic goremez
+ * localStorage'da yalnizca "oturum acilmisti" ipucu durur; gizli degildir,
+ * giris yapmamis ziyaretci icin bosuna yenileme istegi atilmasin diye var.
+ */
+const SESSION_HINT_KEY = 'imalathanem.session'
+const LEGACY_KEYS = ['imalathanem.accessToken', 'imalathanem.refreshToken']
+
+let accessToken: string | null = null
 
 export const apiClient = axios.create({
   baseURL: '/api',
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 })
 
-export function getStoredAccessToken(): string | null {
-  return localStorage.getItem(ACCESS_TOKEN_KEY)
+/** Yenileme ayri istemciden gider: kendi 401'i yeniden yenilemeyi tetiklemesin. */
+export const refreshClient = axios.create({
+  baseURL: '/api',
+  withCredentials: true,
+})
+
+function safeStorage(action: () => void): void {
+  try {
+    action()
+  } catch {
+    // Gizli sekme vb. depolama kapaliysa ipucu olmadan da calisir.
+  }
 }
 
-export function getStoredRefreshToken(): string | null {
-  return localStorage.getItem(REFRESH_TOKEN_KEY)
+export function getAccessToken(): string | null {
+  return accessToken
 }
 
-export function persistAuthSession(session: AuthSession): void {
-  localStorage.setItem(ACCESS_TOKEN_KEY, session.accessToken)
-  localStorage.setItem(REFRESH_TOKEN_KEY, session.refreshToken)
+export function hasSessionHint(): boolean {
+  try {
+    return localStorage.getItem(SESSION_HINT_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function setAuthSession(session: { accessToken: string }): void {
+  accessToken = session.accessToken
+  safeStorage(() => localStorage.setItem(SESSION_HINT_KEY, '1'))
 }
 
 export function clearAuthSession(): void {
-  localStorage.removeItem(ACCESS_TOKEN_KEY)
-  localStorage.removeItem(REFRESH_TOKEN_KEY)
+  accessToken = null
+  safeStorage(() => localStorage.removeItem(SESSION_HINT_KEY))
+}
+
+/** Onceki surum tokenlari localStorage'da tutuyordu; kalintilari sil. */
+export function migrateLegacyTokens(): void {
+  safeStorage(() => {
+    for (const key of LEGACY_KEYS) {
+      localStorage.removeItem(key)
+    }
+  })
 }
 
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const accessToken = getStoredAccessToken()
-
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`
   }
@@ -43,22 +78,24 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config
 })
 
-let refreshPromise: Promise<AuthSession> | null = null
+let refreshPromise: Promise<string> | null = null
 
-async function refreshAccessToken(): Promise<AuthSession> {
-  const refreshToken = getStoredRefreshToken()
+/** Cerezle yeni access token alir. Es zamanli cagrilar tek istekte birlesir. */
+export function refreshAccessToken(): Promise<string> {
+  refreshPromise ??= refreshClient
+    .post<{ accessToken: string }>('/auth/refresh')
+    .then((response) => {
+      setAuthSession(response.data)
+      return response.data.accessToken
+    })
+    .finally(() => {
+      refreshPromise = null
+    })
 
-  if (!refreshToken) {
-    throw new Error('Refresh token bulunamadı')
-  }
-
-  const response = await axios.post<AuthSession>('/api/auth/refresh', {
-    refreshToken,
-  })
-
-  persistAuthSession(response.data)
-  return response.data
+  return refreshPromise
 }
+
+const AUTH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh']
 
 apiClient.interceptors.response.use(
   (response) => response,
@@ -71,26 +108,15 @@ apiClient.interceptors.response.use(
       error.response?.status === 401 &&
       originalRequest &&
       !originalRequest._retry &&
-      !originalRequest.url?.includes('/auth/login') &&
-      !originalRequest.url?.includes('/auth/register') &&
-      !originalRequest.url?.includes('/auth/refresh')
+      !AUTH_PATHS.some((path) => originalRequest.url?.includes(path))
     ) {
       originalRequest._retry = true
 
       try {
-        refreshPromise ??= refreshAccessToken()
-        await refreshPromise
-        refreshPromise = null
-
-        const accessToken = getStoredAccessToken()
-
-        if (accessToken) {
-          originalRequest.headers.Authorization = `Bearer ${accessToken}`
-        }
-
+        const token = await refreshAccessToken()
+        originalRequest.headers.Authorization = `Bearer ${token}`
         return apiClient(originalRequest)
       } catch {
-        refreshPromise = null
         clearAuthSession()
       }
     }
@@ -101,7 +127,15 @@ apiClient.interceptors.response.use(
 
 export function getApiErrorMessage(error: unknown): string {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
-    const message = error.response?.data.message
+    if (error.response?.status === 429) {
+      const message = error.response.data?.message
+      // Genel istek sinirlayici Ingilizce doner; hesap kilidi kendi mesajini verir.
+      return typeof message === 'string' && !message.startsWith('ThrottlerException')
+        ? message
+        : 'Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.'
+    }
+
+    const message = error.response?.data?.message
 
     if (Array.isArray(message)) {
       return message.join(', ')
@@ -109,6 +143,10 @@ export function getApiErrorMessage(error: unknown): string {
 
     if (typeof message === 'string') {
       return message
+    }
+
+    if (!error.response) {
+      return 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.'
     }
   }
 

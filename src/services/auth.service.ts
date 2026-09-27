@@ -1,18 +1,17 @@
-import {
-  apiClient,
-  clearAuthSession,
-  getStoredRefreshToken,
-  persistAuthSession,
-} from '@/lib/api'
+import { apiClient, clearAuthSession, setAuthSession } from '@/lib/api'
 import type { LoginFormValues, RegisterFormValues } from '@/schemas/auth.schema'
-import type { AuthProfile, AuthSession } from '@/types/auth.types'
+import type {
+  AuthProfile,
+  AuthSession,
+  SessionInfo,
+} from '@/types/auth.types'
 
 type RegisterPayload = Omit<RegisterFormValues, 'confirmPassword'>
 
 export const authService = {
   async login(payload: LoginFormValues): Promise<AuthSession> {
     const response = await apiClient.post<AuthSession>('/auth/login', payload)
-    persistAuthSession(response.data)
+    setAuthSession(response.data)
     return response.data
   },
 
@@ -21,7 +20,7 @@ export const authService = {
       '/auth/register',
       payload,
     )
-    persistAuthSession(response.data)
+    setAuthSession(response.data)
     return response.data
   },
 
@@ -30,17 +29,27 @@ export const authService = {
     return response.data
   },
 
+  /** Refresh cerezi istekle gider; sunucu oturumu kapatip cerezi siler. */
   async logout(): Promise<void> {
-    const refreshToken = getStoredRefreshToken()
-
-    if (refreshToken) {
-      try {
-        await apiClient.post('/auth/logout', { refreshToken })
-      } catch {
-        // Logout is idempotent on the server side.
-      }
+    try {
+      await apiClient.post('/auth/logout')
+    } catch {
+      // Cikis sunucuda idempotent; ag hatasinda da yerel oturum kapanir.
     }
 
     clearAuthSession()
+  },
+
+  async listSessions(): Promise<SessionInfo[]> {
+    const response = await apiClient.get<SessionInfo[]>('/auth/sessions')
+    return response.data
+  },
+
+  async revokeSession(id: string): Promise<void> {
+    await apiClient.delete(`/auth/sessions/${id}`)
+  },
+
+  async revokeOtherSessions(): Promise<void> {
+    await apiClient.post('/auth/sessions/revoke-others')
   },
 }

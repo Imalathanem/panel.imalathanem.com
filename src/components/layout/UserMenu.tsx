@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, Settings } from 'lucide-react'
+import { ChevronDown, LogOut, Settings, ShieldCheck } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
@@ -103,6 +103,18 @@ export function UserMenu() {
               Ayarlar
             </button>
           ) : null}
+          <button
+            type="button"
+            role="menuitem"
+            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-accent/60"
+            onClick={() => {
+              setOpen(false)
+              navigate('/guvenlik')
+            }}
+          >
+            <ShieldCheck className="size-4" aria-hidden="true" />
+            Güvenlik
+          </button>
           <button
             type="button"
             role="menuitem"

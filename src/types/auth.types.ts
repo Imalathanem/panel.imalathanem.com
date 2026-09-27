@@ -19,11 +19,21 @@ export interface User {
   organizationId: string
 }
 
+/** Refresh token yanitta yok: sunucu httpOnly cerezde tutar. */
 export interface AuthSession {
   user: User
   organization: Organization
   accessToken: string
-  refreshToken: string
+}
+
+/** Kullanicinin acik oturumu (cihaz). */
+export interface SessionInfo {
+  id: string
+  userAgent: string
+  ip: string
+  createdAt: string
+  lastUsedAt: string
+  current: boolean
 }
 
 export interface AuthProfile {

@@ -9,8 +9,10 @@ import { BrowserRouter } from 'react-router-dom'
 import { Toaster, toast } from 'sonner'
 import App from '@/App'
 import { AuthProvider } from '@/contexts/AuthContext'
-import { getApiErrorMessage } from '@/lib/api'
+import { getApiErrorMessage, migrateLegacyTokens } from '@/lib/api'
 import './index.css'
+
+migrateLegacyTokens()
 
 const queryClient = new QueryClient({
   // Hicbir mutation'in hatasi sessizce kaybolmasin: son cikis noktasi burasi.

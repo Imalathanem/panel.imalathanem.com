@@ -36,6 +36,9 @@ const OnboardingPage = lazy(() =>
 const ReportsPage = lazy(() =>
   import('@/pages/ReportsPage').then((m) => ({ default: m.ReportsPage })),
 )
+const SecurityPage = lazy(() =>
+  import('@/pages/SecurityPage').then((m) => ({ default: m.SecurityPage })),
+)
 const SettingsPage = lazy(() =>
   import('@/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 )
@@ -89,6 +92,7 @@ function App() {
             <Route path="/stok/:id" element={<StockDetailPage />} />
             <Route path="/cari" element={<AccountsPage />} />
             <Route path="/cari/:id" element={<AccountDetailPage />} />
+            <Route path="/guvenlik" element={<SecurityPage />} />
             <Route element={<RoleRoute roles={['owner', 'teklif']} />}>
               <Route path="/rapor" element={<ReportsPage />} />
             </Route>

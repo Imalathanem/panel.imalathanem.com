@@ -2,14 +2,33 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
-import { getStoredAccessToken } from '@/lib/api'
+import { getAccessToken, hasSessionHint } from '@/lib/api'
 import type { UserRole } from '@/lib/process'
 import { authService } from '@/services/auth.service'
 
-export function GuestRoute() {
-  const isAuthenticated = Boolean(getStoredAccessToken())
+/** Bellekte token ya da onceki oturum ipucu varsa sunucuya sormaya deger. */
+function mightBeSignedIn(): boolean {
+  return getAccessToken() !== null || hasSessionHint()
+}
 
-  if (isAuthenticated) {
+export function GuestRoute() {
+  const probe = mightBeSignedIn()
+
+  // Access token bellekte durdugu icin sayfa yenilenince bilinmez; cerez
+  // hala gecerliyse /auth/me yenilemeyi tetikler ve kullanici panele doner.
+  const profileQuery = useQuery({
+    queryKey: ['auth', 'me'],
+    queryFn: authService.getProfile,
+    enabled: probe,
+    retry: false,
+    staleTime: 60_000,
+  })
+
+  if (probe && profileQuery.isLoading) {
+    return null
+  }
+
+  if (probe && profileQuery.data) {
     return <Navigate to="/" replace />
   }
 
@@ -19,12 +38,13 @@ export function GuestRoute() {
 export function ProtectedRoute() {
   const location = useLocation()
   const { setProfile } = useAuth()
-  const isAuthenticated = Boolean(getStoredAccessToken())
+  const probe = mightBeSignedIn()
 
   const profileQuery = useQuery({
     queryKey: ['auth', 'me'],
     queryFn: authService.getProfile,
-    enabled: isAuthenticated,
+    enabled: probe,
+    retry: false,
     staleTime: 60_000,
   })
 
@@ -34,7 +54,7 @@ export function ProtectedRoute() {
     }
   }, [profileQuery.data, setProfile])
 
-  if (!isAuthenticated) {
+  if (!probe) {
     return <Navigate to="/giris" replace state={{ from: location.pathname }} />
   }
 

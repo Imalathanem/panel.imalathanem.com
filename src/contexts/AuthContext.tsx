@@ -1,10 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query'
 import {
   useCallback,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
-import { getStoredAccessToken } from '@/lib/api'
 import { authService } from '@/services/auth.service'
 import type { AuthProfile } from '@/types/auth.types'
 import { AuthContext, type AuthContextValue } from './auth-context'
@@ -14,16 +14,19 @@ interface AuthProviderProps {
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
+  const queryClient = useQueryClient()
   const [profile, setProfile] = useState<AuthProfile | null>(null)
 
   const logout = useCallback(async () => {
     await authService.logout()
     setProfile(null)
-  }, [])
+    // Ayni tarayicida sonraki kullanici onceki firmanin verisini gormesin.
+    queryClient.clear()
+  }, [queryClient])
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      isAuthenticated: Boolean(getStoredAccessToken()),
+      isAuthenticated: profile !== null,
       profile,
       setProfile,
       logout,
