@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { StepMemberSelect } from '@/components/work-orders/steps/StepMemberSelect'
 import { workOrdersService } from '@/services/work-orders.service'
 
@@ -10,6 +10,12 @@ vi.mock('@/services/work-orders.service', () => ({
 }))
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+
+const auth = vi.hoisted(() => ({ role: 'owner' }))
+
+vi.mock('@/hooks/useAuth', () => ({
+  useAuth: () => ({ profile: { user: { role: auth.role } } }),
+}))
 
 function renderSelect(
   props: Partial<Parameters<typeof StepMemberSelect>[0]> = {},
@@ -34,6 +40,39 @@ function renderSelect(
 }
 
 describe('adım ekip seçici', () => {
+  beforeEach(() => {
+    auth.role = 'owner'
+  })
+
+  it.each(['usta', 'sofor', 'teklif'])(
+    '%s için yeni üye ekleme butonu gizlidir',
+    async (role) => {
+      auth.role = role
+      vi.mocked(workOrdersService.listStepMembers).mockResolvedValue([
+        { id: 'u1', name: 'Ali Usta', role: 'usta' },
+      ])
+
+      renderSelect()
+
+      expect(
+        await screen.findByRole('option', { name: 'Ali Usta' }),
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Usta ekle' }),
+      ).not.toBeInTheDocument()
+    },
+  )
+
+  it('owner için yeni üye ekleme butonu görünür', async () => {
+    vi.mocked(workOrdersService.listStepMembers).mockResolvedValue([])
+
+    renderSelect()
+
+    expect(
+      await screen.findByRole('button', { name: 'Usta ekle' }),
+    ).toBeInTheDocument()
+  })
+
   it('ekip üyelerini seçenek olarak listeler', async () => {
     vi.mocked(workOrdersService.listStepMembers).mockResolvedValue([
       { id: 'u1', name: 'Ali Usta', role: 'usta' },

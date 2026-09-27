@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { useAuth } from '@/hooks/useAuth'
+import { canManageTeam } from '@/lib/permissions'
 import type { ProcessStep } from '@/lib/process'
 import { cn } from '@/lib/utils'
 import { workOrdersService } from '@/services/work-orders.service'
@@ -38,11 +40,14 @@ export type StepMemberSelectProps =
 
 /**
  * Adım ataması ekipten seçilir; rol sunucuda `:key`'den türediği için
- * bileşen yalnızca adım anahtarını bilir. Formdan yeni üye de açılabilir.
+ * bileşen yalnızca adım anahtarını bilir. Formdan yeni üyeyi yalnızca sahip
+ * açabilir; diğer roller mevcut ekipten seçer.
  */
 export function StepMemberSelect(props: StepMemberSelectProps) {
   const { stepKey, id, label, disabled, error, addLabel } = props
   const [adding, setAdding] = useState(false)
+  const { profile } = useAuth()
+  const canAddMember = canManageTeam(profile?.user.role)
 
   const membersQuery = useQuery({
     queryKey: ['work-orders', 'step-members', stepKey],
@@ -65,16 +70,18 @@ export function StepMemberSelect(props: StepMemberSelectProps) {
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <Label htmlFor={id}>{label}</Label>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={disabled}
-          onClick={() => setAdding(true)}
-        >
-          <Plus className="size-3.5" aria-hidden="true" />
-          {addLabel}
-        </Button>
+        {canAddMember ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            onClick={() => setAdding(true)}
+          >
+            <Plus className="size-3.5" aria-hidden="true" />
+            {addLabel}
+          </Button>
+        ) : null}
       </div>
 
       {props.multiple ? (
@@ -122,7 +129,9 @@ export function StepMemberSelect(props: StepMemberSelectProps) {
           members.length === 0 &&
           missing.length === 0 ? (
             <p className="text-[0.8rem] text-muted-foreground">
-              Bu adıma atanabilecek ekip üyesi yok. Yukarıdan üye ekleyin.
+              {canAddMember
+            ? 'Bu adıma atanabilecek ekip üyesi yok. Yukarıdan üye ekleyin.'
+            : 'Bu adıma atanabilecek ekip üyesi yok. İşletme sahibinden üye eklemesini isteyin.'}
             </p>
           ) : null}
         </div>
@@ -166,6 +175,7 @@ export function StepMemberSelect(props: StepMemberSelectProps) {
         <p className="text-[0.8rem] font-medium text-destructive">{error}</p>
       ) : null}
 
+      {canAddMember ? (
       <StepAddMemberDialog
         open={adding}
         onOpenChange={setAdding}
@@ -181,6 +191,7 @@ export function StepMemberSelect(props: StepMemberSelectProps) {
           }
         }}
       />
+      ) : null}
     </div>
   )
 }

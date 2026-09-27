@@ -26,7 +26,12 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/is-emirleri', label: 'İş emirleri', icon: ClipboardList },
   { to: '/stok', label: 'Stok', icon: Package },
   { to: '/cari', label: 'Cari', icon: Wallet },
-  { to: '/rapor', label: 'Rapor', icon: BarChart3 },
+  {
+    to: '/rapor',
+    label: 'Rapor',
+    icon: BarChart3,
+    roles: ['owner', 'teklif'],
+  },
   { to: '/ekip', label: 'Ekip', icon: Users, roles: ['owner'] },
   { to: '/denetim', label: 'Denetim', icon: ScrollText, roles: ['owner'] },
   { to: '/ayarlar', label: 'Ayarlar', icon: Settings, roles: ['owner'] },

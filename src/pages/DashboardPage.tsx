@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/table'
 import { formatNetBalances } from '@/lib/accounts'
 import { useAuth } from '@/hooks/useAuth'
-import { canCreateWorkOrder } from '@/lib/permissions'
+import { canCreateWorkOrder, canViewReports } from '@/lib/permissions'
 import {
   formatDateTr,
   isOverdue,
@@ -53,9 +53,11 @@ export function DashboardPage() {
   })
 
   // Gecikme ve kritik stok is emri stats'inda yok; rapor ozetinden gelir.
+  // Ozet mali veri tasidigi icin usta/sofor bu kutulari gormez.
   const summaryQuery = useQuery({
     queryKey: ['reports', 'summary', {}],
     queryFn: () => reportsService.getSummary(),
+    enabled: canViewReports(profile?.user.role),
   })
 
   const stepCounts = buildStepCounts(processSteps, recentQuery.data ?? [])

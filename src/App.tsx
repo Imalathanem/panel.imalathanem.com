@@ -4,7 +4,12 @@ import { AppShell } from '@/components/layout/AppShell'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LoginPage } from '@/pages/LoginPage'
 import { RegisterPage } from '@/pages/RegisterPage'
-import { GuestRoute, OwnerRoute, ProtectedRoute } from '@/routes/guards'
+import {
+  GuestRoute,
+  OwnerRoute,
+  ProtectedRoute,
+  RoleRoute,
+} from '@/routes/guards'
 
 /**
  * Giriş ve kayıt açılışta gerekli olduğu için doğrudan yüklenir.
@@ -84,7 +89,9 @@ function App() {
             <Route path="/stok/:id" element={<StockDetailPage />} />
             <Route path="/cari" element={<AccountsPage />} />
             <Route path="/cari/:id" element={<AccountDetailPage />} />
-            <Route path="/rapor" element={<ReportsPage />} />
+            <Route element={<RoleRoute roles={['owner', 'teklif']} />}>
+              <Route path="/rapor" element={<ReportsPage />} />
+            </Route>
             <Route element={<OwnerRoute />}>
               <Route path="/denetim" element={<AuditPage />} />
               <Route path="/ekip" element={<TeamPage />} />

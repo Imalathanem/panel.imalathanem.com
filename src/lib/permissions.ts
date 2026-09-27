@@ -41,6 +41,11 @@ export function canManageQuotes(role: UserRole | undefined): boolean {
   return role === 'owner' || role === 'teklif'
 }
 
+/** Mali özet (ciro, alacak). Sunucu GET /reports/summary için aynı kuralı uygular. */
+export function canViewReports(role: UserRole | undefined): boolean {
+  return role === 'owner' || role === 'teklif'
+}
+
 export function canManageAccounts(role: UserRole | undefined): boolean {
   return role === 'owner' || role === 'teklif'
 }

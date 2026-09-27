@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { getStoredAccessToken } from '@/lib/api'
+import type { UserRole } from '@/lib/process'
 import { authService } from '@/services/auth.service'
 
 export function GuestRoute() {
@@ -64,6 +65,11 @@ export function ProtectedRoute() {
 }
 
 export function OwnerRoute() {
+  return <RoleRoute roles={['owner']} />
+}
+
+/** Rolü listede olmayan kullanıcıyı panele döndürür; sunucu kuralının aynası. */
+export function RoleRoute({ roles }: { roles: UserRole[] }) {
   const { profile } = useAuth()
   const profileQuery = useQuery({
     queryKey: ['auth', 'me'],
@@ -77,7 +83,7 @@ export function OwnerRoute() {
 
   const role = profileQuery.data?.user.role ?? profile?.user.role
 
-  if (role && role !== 'owner') {
+  if (role && !roles.includes(role)) {
     return <Navigate to="/" replace />
   }
 
