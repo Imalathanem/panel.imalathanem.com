@@ -11,9 +11,21 @@ export function isAllowedType(type: string): type is AllowedContentType {
   return (ALLOWED_CONTENT_TYPES as readonly string[]).includes(type)
 }
 
+/**
+ * Windows HEIC gibi dosyalara tip vermez (bos ya da octet-stream). O durumda
+ * uzantiya bakilir; asil kontrol sunucuda icerigin ilk baytlariyla yapilir.
+ */
+const ALLOWED_EXTENSIONS = /\.(jpe?g|png|webp|heic|heif|pdf)$/i
+const UNKNOWN_TYPES = ['', 'application/octet-stream']
+
+function looksAllowed(file: File): boolean {
+  if (isAllowedType(file.type)) return true
+  return UNKNOWN_TYPES.includes(file.type) && ALLOWED_EXTENSIONS.test(file.name)
+}
+
 /** Sunucuya gitmeden once yerelde eleyerek bosuna yukleme baslatmayi onler. */
 export function validateFile(file: File): string | null {
-  if (!isAllowedType(file.type)) {
+  if (!looksAllowed(file)) {
     return `${file.name}: yalnızca JPEG, PNG, WEBP, HEIC ve PDF yüklenebilir`
   }
 

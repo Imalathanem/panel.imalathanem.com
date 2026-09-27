@@ -165,7 +165,7 @@ export function FileAttachments({
               id={inputId}
               type="file"
               multiple
-              accept={ALLOWED_CONTENT_TYPES.join(',')}
+              accept={[...ALLOWED_CONTENT_TYPES, '.heic', '.heif'].join(',')}
               className="sr-only"
               onChange={(event) => void handleFiles(event.target.files)}
             />
