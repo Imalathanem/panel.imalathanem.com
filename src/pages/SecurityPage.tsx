@@ -3,6 +3,7 @@ import { LogOut, Monitor, ShieldCheck, Smartphone } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
 import { QueryState } from '@/components/QueryState'
+import { ChangePasswordForm } from '@/components/security/ChangePasswordForm'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -77,9 +78,8 @@ export function SecurityPage() {
         <CardHeader>
           <CardTitle>Açık oturumlar</CardTitle>
           <CardDescription>
-            Tanımadığınız bir cihaz görürseniz çıkış yapın ve işletme
-            sahibine haber verin. Oturumlar 7 gün kullanılmazsa kendiliğinden
-            kapanır.
+            Tanımadığınız bir cihaz görürseniz çıkış yapın ve işletme sahibine
+            haber verin. Oturumlar 7 gün kullanılmazsa kendiliğinden kapanır.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -97,9 +97,7 @@ export function SecurityPage() {
               <ul className="divide-y divide-border">
                 {sessions.map((session) => {
                   const name = describeDevice(session.userAgent)
-                  const isMobile = /iPhone|iPad|Android/.test(
-                    session.userAgent,
-                  )
+                  const isMobile = /iPhone|iPad|Android/.test(session.userAgent)
                   const Icon = isMobile ? Smartphone : Monitor
 
                   return (
@@ -140,6 +138,19 @@ export function SecurityPage() {
               </ul>
             )}
           </QueryState>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Şifre değiştir</CardTitle>
+          <CardDescription>
+            Şifrenizi değiştirdiğinizde bu cihaz dışındaki tüm oturumlar
+            kapanır.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ChangePasswordForm />
         </CardContent>
       </Card>
 

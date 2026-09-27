@@ -14,6 +14,11 @@ export const usersService = {
     return response.data
   },
 
+  /** Şifresini unutan üyeye sahip yeni şifre verir. */
+  async setPassword(id: string, password: string): Promise<void> {
+    await apiClient.patch(`/users/${id}/password`, { password })
+  },
+
   async update(
     id: string,
     payload: { role?: MemberRole; status?: 'active' | 'disabled' },

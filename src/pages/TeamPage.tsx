@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
 import { QueryState } from '@/components/QueryState'
 import { AddMemberDialog } from '@/components/team/AddMemberDialog'
+import { SetMemberPasswordDialog } from '@/components/team/SetMemberPasswordDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -39,6 +40,10 @@ export function TeamPage() {
   const { profile } = useAuth()
   const queryClient = useQueryClient()
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [passwordMember, setPasswordMember] = useState<{
+    id: string
+    name: string
+  } | null>(null)
 
   const organization = profile?.organization
   const availableRoles = organization?.availableRoles ?? []
@@ -167,9 +172,7 @@ export function TeamPage() {
                                 {ROLE_LABELS[user.role]}
                               </Badge>
                               <StatusChip
-                                tone={
-                                  user.status === 'active' ? 'ok' : 'wait'
-                                }
+                                tone={user.status === 'active' ? 'ok' : 'wait'}
                               >
                                 {user.status === 'active' ? 'Aktif' : 'Pasif'}
                               </StatusChip>
@@ -182,24 +185,38 @@ export function TeamPage() {
                           </div>
                         </div>
                         {user.role !== 'owner' ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={statusMutation.isPending}
-                            onClick={() =>
-                              statusMutation.mutate({
-                                id: user.id,
-                                status:
-                                  user.status === 'active'
-                                    ? 'disabled'
-                                    : 'active',
-                              })
-                            }
-                          >
-                            {user.status === 'active'
-                              ? 'Devre dışı bırak'
-                              : 'Aktifleştir'}
-                          </Button>
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setPasswordMember({
+                                  id: user.id,
+                                  name: user.name,
+                                })
+                              }
+                            >
+                              Şifre ver
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={statusMutation.isPending}
+                              onClick={() =>
+                                statusMutation.mutate({
+                                  id: user.id,
+                                  status:
+                                    user.status === 'active'
+                                      ? 'disabled'
+                                      : 'active',
+                                })
+                              }
+                            >
+                              {user.status === 'active'
+                                ? 'Devre dışı bırak'
+                                : 'Aktifleştir'}
+                            </Button>
+                          </div>
                         ) : null}
                       </li>
                     )
@@ -210,6 +227,13 @@ export function TeamPage() {
           </CardContent>
         </Card>
       </div>
+
+      <SetMemberPasswordDialog
+        member={passwordMember}
+        onOpenChange={(open) => {
+          if (!open) setPasswordMember(null)
+        }}
+      />
 
       <AddMemberDialog
         open={dialogOpen}

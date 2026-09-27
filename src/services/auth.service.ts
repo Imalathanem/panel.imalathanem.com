@@ -40,6 +40,14 @@ export const authService = {
     clearAuthSession()
   },
 
+  /** Yanlış mevcut şifrede sunucu 400 döner (oturum yenilemesi tetiklenmez). */
+  async changePassword(payload: {
+    currentPassword: string
+    newPassword: string
+  }): Promise<void> {
+    await apiClient.post('/auth/change-password', payload)
+  },
+
   async listSessions(): Promise<SessionInfo[]> {
     const response = await apiClient.get<SessionInfo[]>('/auth/sessions')
     return response.data
