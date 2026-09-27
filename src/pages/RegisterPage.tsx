@@ -11,6 +11,7 @@ import {
   registerSchema,
   type RegisterFormValues,
 } from '@/schemas/auth.schema'
+import { LEGAL_LINKS } from '@/lib/site'
 import { authService } from '@/services/auth.service'
 
 export function RegisterPage() {
@@ -30,6 +31,7 @@ export function RegisterPage() {
       phone: '',
       password: '',
       confirmPassword: '',
+      acceptTerms: false,
     },
   })
 
@@ -66,6 +68,7 @@ export function RegisterPage() {
             email: values.email,
             phone: values.phone,
             password: values.password,
+            acceptTerms: values.acceptTerms,
           }
 
           registerMutation.mutate(payload)
@@ -162,6 +165,50 @@ export function RegisterPage() {
               placeholder="Şifrenizi tekrar girin"
               error={errors.confirmPassword?.message}
             />
+          )}
+        />
+
+        <Controller
+          name="acceptTerms"
+          control={control}
+          render={({ field }) => (
+            <div className="space-y-1">
+              <label className="flex items-start gap-2.5 text-sm leading-snug">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-4 shrink-0 accent-primary"
+                  checked={field.value}
+                  onChange={(event) => field.onChange(event.target.checked)}
+                  onBlur={field.onBlur}
+                  aria-invalid={Boolean(errors.acceptTerms)}
+                />
+                <span className="text-muted-foreground">
+                  <a
+                    href={LEGAL_LINKS.terms}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-foreground underline"
+                  >
+                    Kullanım Koşulları
+                  </a>
+                  {'’nı okudum, kabul ediyorum. '}
+                  <a
+                    href={LEGAL_LINKS.kvkk}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-foreground underline"
+                  >
+                    KVKK Aydınlatma Metni
+                  </a>
+                  {'’ni okudum.'}
+                </span>
+              </label>
+              {errors.acceptTerms ? (
+                <p className="text-[0.8rem] font-medium text-destructive">
+                  {errors.acceptTerms.message}
+                </p>
+              ) : null}
+            </div>
           )}
         />
 

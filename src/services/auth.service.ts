@@ -8,6 +8,7 @@ import type {
 
 type RegisterPayload = Omit<RegisterFormValues, 'confirmPassword'>
 
+
 export const authService = {
   async login(payload: LoginFormValues): Promise<AuthSession> {
     const response = await apiClient.post<AuthSession>('/auth/login', payload)

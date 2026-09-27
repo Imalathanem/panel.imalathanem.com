@@ -1,12 +1,5 @@
 import { z } from 'zod'
-
-const passwordSchema = z
-  .string()
-  .min(8, 'Şifre en az 8 karakter olmalıdır')
-  .regex(
-    /^(?=.*[A-Za-z])(?=.*\d).+$/,
-    'Şifre en az bir harf ve bir rakam içermelidir',
-  )
+import { newPasswordField } from '@/schemas/password.schema'
 
 const phoneSchema = z
   .string()
@@ -39,8 +32,12 @@ export const registerSchema = z
       .min(1, 'E-posta zorunludur')
       .email('Geçerli bir e-posta adresi girin'),
     phone: phoneSchema,
-    password: passwordSchema,
+    password: newPasswordField,
     confirmPassword: z.string().min(1, 'Şifre tekrarı zorunludur'),
+    acceptTerms: z.boolean().refine((value) => value, {
+      message:
+        'Kullanım koşullarını ve KVKK aydınlatma metnini onaylamalısınız',
+    }),
   })
   .refine((values) => values.password === values.confirmPassword, {
     message: 'Şifreler eşleşmiyor',
