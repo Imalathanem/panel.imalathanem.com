@@ -1,0 +1,39 @@
+# Panel: statik dosyalar + /api istekleri API'ye.
+# API_UPSTREAM ortam degiskeniyle verilir (orn. http://api:3000).
+server {
+  listen 80;
+  server_name _;
+  root /usr/share/nginx/html;
+  index index.html;
+  server_tokens off;
+
+  # Dosya yukleme siniri 15 MB; form alanlari icin pay.
+  client_max_body_size 16m;
+
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+
+  location /api/ {
+    proxy_pass ${API_UPSTREAM}/;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 60s;
+  }
+
+  # Vite dosya adlarina ozet ekler; degisen dosya yeni ad alir.
+  location /assets/ {
+    include /etc/nginx/security-headers.conf;
+    add_header Cache-Control "public, max-age=31536000, immutable" always;
+    try_files $uri =404;
+  }
+
+  # Tek sayfa uygulama: bilinmeyen yollar index.html'e duser.
+  location / {
+    include /etc/nginx/security-headers.conf;
+    add_header Cache-Control "no-cache" always;
+    try_files $uri /index.html;
+  }
+}
