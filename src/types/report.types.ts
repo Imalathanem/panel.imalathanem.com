@@ -65,3 +65,10 @@ export interface ReportRangeParams {
   from?: string
   to?: string
 }
+
+/** Sahadaki ekip için günlük durum; mali veri içermez. */
+export interface OperationsSummary {
+  overdueWorkOrders: number
+  criticalStock: number
+  emptyStock: number
+}

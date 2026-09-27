@@ -52,13 +52,19 @@ export function DashboardPage() {
     select: (page) => page.items,
   })
 
-  // Gecikme ve kritik stok is emri stats'inda yok; rapor ozetinden gelir.
-  // Ozet mali veri tasidigi icin usta/sofor bu kutulari gormez.
+  // Geciken is ve kritik stok herkese; mali veri (net alacak) yalnizca
+  // raporu gorebilen rollere.
+  const canSeeMoney = canViewReports(profile?.user.role)
+  const operationsQuery = useQuery({
+    queryKey: ['reports', 'operations'],
+    queryFn: reportsService.getOperations,
+  })
   const summaryQuery = useQuery({
     queryKey: ['reports', 'summary', {}],
     queryFn: () => reportsService.getSummary(),
-    enabled: canViewReports(profile?.user.role),
+    enabled: canSeeMoney,
   })
+  const operations = operationsQuery.data
 
   const stepCounts = buildStepCounts(processSteps, recentQuery.data ?? [])
 
@@ -101,31 +107,32 @@ export function DashboardPage() {
         )}
       </QueryState>
 
-      {summaryQuery.data ? (
-        <dl className="grid gap-3 sm:grid-cols-3">
+      {operations ? (
+        <dl
+          className={`grid gap-3 ${canSeeMoney ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}
+        >
           <StatTile
             label="Geciken iş emri"
-            value={summaryQuery.data.workOrders.overdue}
+            value={operations.overdueWorkOrders}
             icon={AlertTriangle}
             hint="Termini geçmiş, açık"
           />
           <StatTile
             label="Kritik stok"
-            value={
-              summaryQuery.data.stock.criticalCount +
-              summaryQuery.data.stock.emptyCount
-            }
+            value={operations.criticalStock + operations.emptyStock}
             icon={Package}
-            hint={`${summaryQuery.data.stock.emptyCount} kalem tükendi`}
+            hint={`${operations.emptyStock} kalem tükendi`}
           />
-          <StatTile
-            label="Net alacak"
-            value={formatNetBalances(
-              summaryQuery.data.customers.receivableByCurrency,
-              summaryQuery.data.customers.payableByCurrency,
-            )}
-            icon={Wallet}
-          />
+          {canSeeMoney && summaryQuery.data ? (
+            <StatTile
+              label="Net alacak"
+              value={formatNetBalances(
+                summaryQuery.data.customers.receivableByCurrency,
+                summaryQuery.data.customers.payableByCurrency,
+              )}
+              icon={Wallet}
+            />
+          ) : null}
         </dl>
       ) : null}
 
