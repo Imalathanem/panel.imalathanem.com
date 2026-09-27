@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, Package, Plus, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { WorkOrderCard } from '@/components/work-orders/WorkOrderCard'
 import { PageHeader } from '@/components/PageHeader'
 import { QueryState } from '@/components/QueryState'
 import { ProcessRail } from '@/components/process/ProcessRail'
@@ -73,9 +74,7 @@ export function DashboardPage() {
       <PageHeader
         title="Panel"
         description={
-          profile
-            ? `${profile.organization.name} özeti`
-            : 'İmalathane özeti'
+          profile ? `${profile.organization.name} özeti` : 'İmalathane özeti'
         }
         actions={
           canCreate ? (
@@ -90,7 +89,7 @@ export function DashboardPage() {
       <QueryState
         query={statsQuery}
         skeleton={
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, index) => (
               <Skeleton key={index} className="h-20 w-full" />
             ))}
@@ -98,7 +97,7 @@ export function DashboardPage() {
         }
       >
         {(stats) => (
-          <dl className="stagger-children grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="stagger-children grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile label="Açık" value={stats.open} />
             <StatTile label="Üretimde" value={stats.running} />
             <StatTile label="Sevkiyat" value={stats.shipping} />
@@ -109,7 +108,7 @@ export function DashboardPage() {
 
       {operations ? (
         <dl
-          className={`grid gap-3 ${canSeeMoney ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}
+          className={`grid grid-cols-2 gap-3 ${canSeeMoney ? 'lg:grid-cols-3' : ''}`}
         >
           <StatTile
             label="Geciken iş emri"
@@ -165,68 +164,74 @@ export function DashboardPage() {
             }
           >
             {(orders) => (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>İş emri</TableHead>
-                    <TableHead className="hidden sm:table-cell">
-                      Müşteri
-                    </TableHead>
-                    <TableHead>Termin</TableHead>
-                    <TableHead>Durum</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+              <>
+                <ul className="flex flex-col gap-3 sm:hidden">
                   {orders.map((order) => (
-                    <TableRow key={order.id}>
-                      <TableCell>
-                        <Link
-                          to={`/is-emirleri/${order.id}`}
-                          className="mono font-semibold text-brand-dark hover:underline"
-                        >
-                          {order.code}
-                        </Link>
-                        {order.title ? (
-                          <p className="mt-0.5 text-sm font-medium">
-                            {order.title}
-                          </p>
-                        ) : null}
-                        <Meter
-                          value={order.progress}
-                          className="mt-1.5 max-w-28"
-                        />
-                      </TableCell>
-                      <TableCell className="hidden sm:table-cell">
-                        {order.customerName}
-                      </TableCell>
-                      <TableCell
-                        className={cn(
-                          'mono',
-                          isOverdue(order.dueDate, order.status) &&
-                            'font-semibold text-destructive',
-                        )}
-                      >
-                        {formatDateTr(order.dueDate)}
-                      </TableCell>
-                      <TableCell>
-                        <StatusChip tone={STATUS_TONE[order.status]}>
-                          {WORK_ORDER_STATUS_LABELS[order.status]}
-                        </StatusChip>
-                      </TableCell>
-                    </TableRow>
+                    <li key={order.id}>
+                      <WorkOrderCard order={order} />
+                    </li>
                   ))}
-                </TableBody>
-              </Table>
+                </ul>
+                <Table className="hidden sm:table">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>İş emri</TableHead>
+                      <TableHead className="hidden sm:table-cell">
+                        Müşteri
+                      </TableHead>
+                      <TableHead>Termin</TableHead>
+                      <TableHead>Durum</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {orders.map((order) => (
+                      <TableRow key={order.id}>
+                        <TableCell>
+                          <Link
+                            to={`/is-emirleri/${order.id}`}
+                            className="mono font-semibold text-brand-dark hover:underline"
+                          >
+                            {order.code}
+                          </Link>
+                          {order.title ? (
+                            <p className="mt-0.5 text-sm font-medium">
+                              {order.title}
+                            </p>
+                          ) : null}
+                          <Meter
+                            value={order.progress}
+                            className="mt-1.5 max-w-28"
+                          />
+                        </TableCell>
+                        <TableCell className="hidden sm:table-cell">
+                          {order.customerName}
+                        </TableCell>
+                        <TableCell
+                          className={cn(
+                            'mono',
+                            isOverdue(order.dueDate, order.status) &&
+                              'font-semibold text-destructive',
+                          )}
+                        >
+                          {formatDateTr(order.dueDate)}
+                        </TableCell>
+                        <TableCell>
+                          <StatusChip tone={STATUS_TONE[order.status]}>
+                            {WORK_ORDER_STATUS_LABELS[order.status]}
+                          </StatusChip>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </>
             )}
           </QueryState>
         </section>
 
         <section className="rounded-lg border border-border bg-card p-5">
           <h2 className="mb-4 font-semibold">Süreciniz</h2>
-          <ProcessRail
-            steps={processSteps}
-            counts={stepCounts}
-          />
+          <ProcessRail steps={processSteps} counts={stepCounts} />
           <p className="mt-4 text-xs text-muted-foreground">
             Sayaçlar son iş emirlerine göre yaklaşık dağılımdır.
           </p>

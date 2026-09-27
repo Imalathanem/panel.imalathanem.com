@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { Pagination } from '@/components/ui/pagination'
 import { QueryState } from '@/components/QueryState'
 import { NewWorkOrderDialog } from '@/components/work-orders/NewWorkOrderDialog'
+import { WorkOrderCard } from '@/components/work-orders/WorkOrderCard'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
@@ -141,8 +142,7 @@ export function WorkOrdersPage() {
             [
               ['hepsi', 'Hepsi'],
               ...WORK_ORDER_STATUSES.map(
-                (value) =>
-                  [value, WORK_ORDER_STATUS_LABELS[value]] as const,
+                (value) => [value, WORK_ORDER_STATUS_LABELS[value]] as const,
               ),
             ] as const
           ).map(([value, label]) => (
@@ -167,9 +167,7 @@ export function WorkOrdersPage() {
             className="sm:hidden"
             aria-label="Durum filtresi"
             value={status}
-            onChange={(event) =>
-              setStatus(event.target.value as StatusFilter)
-            }
+            onChange={(event) => setStatus(event.target.value as StatusFilter)}
           >
             <option value="hepsi">Hepsi</option>
             {WORK_ORDER_STATUSES.map((value) => (
@@ -181,9 +179,7 @@ export function WorkOrdersPage() {
           <Select
             aria-label="Sıralama"
             value={sort}
-            onChange={(event) =>
-              setSort(event.target.value as WorkOrderSort)
-            }
+            onChange={(event) => setSort(event.target.value as WorkOrderSort)}
             className="sm:ml-auto sm:w-48"
           >
             <option value="yeni">En yeni</option>
@@ -260,44 +256,7 @@ export function WorkOrdersPage() {
             <ul className="flex flex-col gap-3 sm:hidden">
               {orders.map((order) => (
                 <li key={order.id}>
-                  <Link
-                    to={`/is-emirleri/${order.id}`}
-                    className="block rounded-lg border border-border bg-card p-4"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="mono text-sm font-semibold">
-                          {order.code}
-                        </p>
-                        {order.title ? (
-                          <p className="mt-0.5 text-sm font-medium">
-                            {order.title}
-                          </p>
-                        ) : null}
-                        <p className="mt-0.5 text-sm text-muted-foreground">
-                          {order.customerName}
-                        </p>
-                      </div>
-                      <StatusChip tone={STATUS_TONE[order.status]}>
-                        {WORK_ORDER_STATUS_LABELS[order.status]}
-                      </StatusChip>
-                    </div>
-                    <Meter value={order.progress} className="mt-3" />
-                    <div className="mt-2 flex justify-between text-xs text-muted-foreground">
-                      <span>
-                        {formatQuantityWithUnit(order.quantity, order.unit)}
-                      </span>
-                      <span
-                        className={cn(
-                          'mono',
-                          isOverdue(order.dueDate, order.status) &&
-                            'font-semibold text-destructive',
-                        )}
-                      >
-                        {formatDateTr(order.dueDate)}
-                      </span>
-                    </div>
-                  </Link>
+                  <WorkOrderCard order={order} />
                 </li>
               ))}
             </ul>
@@ -324,10 +283,7 @@ function OrderTableRow({ order }: { order: WorkOrder }) {
   const overdue = isOverdue(order.dueDate, order.status)
 
   return (
-    <TableRow
-      clickable
-      onClick={() => navigate(`/is-emirleri/${order.id}`)}
-    >
+    <TableRow clickable onClick={() => navigate(`/is-emirleri/${order.id}`)}>
       <TableCell>
         <Link
           to={`/is-emirleri/${order.id}`}
@@ -342,7 +298,9 @@ function OrderTableRow({ order }: { order: WorkOrder }) {
         ) : null}
         <Meter value={order.progress} className="mt-1.5 max-w-36" />
       </TableCell>
-      <TableCell className="hidden sm:table-cell">{order.customerName}</TableCell>
+      <TableCell className="hidden sm:table-cell">
+        {order.customerName}
+      </TableCell>
       <TableCell className="hidden lg:table-cell">
         {order.productName || '—'}
       </TableCell>
@@ -350,10 +308,7 @@ function OrderTableRow({ order }: { order: WorkOrder }) {
         {formatQuantityWithUnit(order.quantity, order.unit)}
       </TableCell>
       <TableCell
-        className={cn(
-          'mono',
-          overdue && 'font-semibold text-destructive',
-        )}
+        className={cn('mono', overdue && 'font-semibold text-destructive')}
       >
         {formatDateTr(order.dueDate)}
       </TableCell>
