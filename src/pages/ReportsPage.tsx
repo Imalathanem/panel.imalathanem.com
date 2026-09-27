@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { formatMoneyTr } from '@/lib/accounts'
+import { formatMoney, formatNetBalances } from '@/lib/accounts'
 import { PRODUCTION_STATUS_LABELS, PRODUCTION_STATUS_TONE } from '@/lib/production'
 import { SHIPMENT_STATUS_LABELS, SHIPMENT_STATUS_TONE } from '@/lib/shipping'
 import { formatQuantity, STATUS_TONE, WORK_ORDER_STATUS_LABELS } from '@/lib/work-order'
@@ -46,8 +46,8 @@ function toCsv(summary: ReportSummary): string {
     ...summary.shipping.byStatus.map(
       (row) => `sevkiyat durum;${row.key};${row.count}`,
     ),
-    `cari;alacak;${summary.customers.receivable}`,
-    `cari;borc;${summary.customers.payable}`,
+    `cari;alacak;${JSON.stringify(summary.customers.receivableByCurrency)}`,
+    `cari;borc;${JSON.stringify(summary.customers.payableByCurrency)}`,
     ...summary.stock.critical.map(
       (row) => `kritik stok;${row.code} ${row.name};${row.quantity}`,
     ),
@@ -174,11 +174,11 @@ export function ReportsPage() {
               />
               <StatTile
                 label="Net alacak"
-                value={formatMoneyTr(
-                  summary.customers.receivable - summary.customers.payable,
+                value={formatNetBalances(
+                  summary.customers.receivableByCurrency,
+                  summary.customers.payableByCurrency,
                 )}
                 icon={Wallet}
-                hint={`Alacak ${formatMoneyTr(summary.customers.receivable)} · Borç ${formatMoneyTr(summary.customers.payable)}`}
               />
             </dl>
 
@@ -300,7 +300,7 @@ export function ReportsPage() {
                               </span>
                             </TableCell>
                             <TableCell className="mono text-right font-semibold">
-                              {formatMoneyTr(row.balance)}
+                              {formatMoney(row.balance, row.currency)}
                             </TableCell>
                           </TableRow>
                         ))}

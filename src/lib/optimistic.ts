@@ -30,7 +30,9 @@ export async function prependOptimistic<T extends { id: string }>(
   })
 
   for (const [key, page] of previous) {
-    if (!page) continue
+    // Ayni onek altinda zarf yerine duz dizi tutan bir sorgu varsa atlanir:
+    // yayma operatoru undefined uzerinde patlar ve mutasyonu bastan dusurur.
+    if (!page || !Array.isArray(page.items)) continue
 
     queryClient.setQueryData<Paginated<T>>(key, {
       ...page,
@@ -63,7 +65,7 @@ export function replaceOptimistic<T extends { id: string }>(
   const pages = queryClient.getQueriesData<Paginated<T>>({ queryKey: listKey })
 
   for (const [key, page] of pages) {
-    if (!page) continue
+    if (!page || !Array.isArray(page.items)) continue
 
     queryClient.setQueryData<Paginated<T>>(key, {
       ...page,

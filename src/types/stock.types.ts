@@ -2,6 +2,9 @@ export const STOCK_UNITS = ['adet', 'kg', 'metre', 'metrekare', 'takim'] as cons
 
 export type StockUnit = (typeof STOCK_UNITS)[number]
 
+/** Birim başına satış fiyatları (TRY). */
+export type StockUnitPrices = Partial<Record<StockUnit, number>>
+
 export type StockTone = 'yeterli' | 'kritik' | 'tukendi'
 
 export interface StockMovement {
@@ -28,6 +31,7 @@ export interface StockItem {
   units: StockUnit[]
   minLevel: number
   location: string
+  unitPrices: StockUnitPrices
   createdAt: string
   updatedAt: string
   note: string | null
@@ -60,6 +64,7 @@ export interface CreateStockInput {
   minLevel: number
   location: string
   note?: string | null
+  unitPrices: StockUnitPrices
 }
 
 export interface AdjustStockInput {
@@ -76,4 +81,5 @@ export interface UpdateStockInput {
   minLevel?: number
   location?: string
   note?: string | null
+  unitPrices?: StockUnitPrices
 }

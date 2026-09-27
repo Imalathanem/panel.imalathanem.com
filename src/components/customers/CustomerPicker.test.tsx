@@ -25,6 +25,7 @@ function makeCustomer(overrides: Partial<AccountParty> = {}): AccountParty {
     address: '',
     taxNumber: '',
     balance: 0,
+    currency: 'TRY',
     createdAt: '2026-08-01T00:00:00.000Z',
     updatedAt: '2026-08-01T00:00:00.000Z',
     note: null,

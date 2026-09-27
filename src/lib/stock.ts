@@ -1,4 +1,4 @@
-import type { StockItem, StockTone, StockUnit } from '@/types/stock.types'
+import type { StockItem, StockTone, StockUnit, StockUnitPrices } from '@/types/stock.types'
 
 export const STOCK_UNIT_LABELS: Record<StockUnit, string> = {
   adet: 'adet',
@@ -39,4 +39,21 @@ export function formatDateTimeTr(iso: string): string {
     hour: '2-digit',
     minute: '2-digit',
   }).format(new Date(iso))
+}
+
+/** Birim listesi degistiginde fiyat haritasini senkronize eder. */
+export function syncUnitPricesForUnits(
+  units: StockUnit[],
+  current: StockUnitPrices = {},
+): StockUnitPrices {
+  return Object.fromEntries(
+    units.map((unit) => [unit, current[unit] ?? 0]),
+  ) as StockUnitPrices
+}
+
+export function pickStockUnitPrice(
+  prices: StockUnitPrices,
+  unit: StockUnit,
+): number {
+  return prices[unit] ?? 0
 }

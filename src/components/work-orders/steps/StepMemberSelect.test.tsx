@@ -1,12 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { StepMemberSelect } from '@/components/work-orders/steps/StepMemberSelect'
 import { workOrdersService } from '@/services/work-orders.service'
 
 vi.mock('@/services/work-orders.service', () => ({
-  workOrdersService: { listStepMembers: vi.fn() },
+  workOrdersService: { listStepMembers: vi.fn(), createStepMember: vi.fn() },
 }))
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 function renderSelect(
   props: Partial<Parameters<typeof StepMemberSelect>[0]> = {},
@@ -21,6 +24,7 @@ function renderSelect(
         stepKey="imalat"
         id="step-imalat-assignee"
         label="Usta"
+        addLabel="Usta ekle"
         value=""
         onChange={() => {}}
         {...props}
@@ -63,5 +67,79 @@ describe('adım ekip seçici', () => {
     expect(
       await screen.findByRole('option', { name: 'Ayrılan Usta' }),
     ).toBeInTheDocument()
+  })
+
+  it('çoklu seçimde onay kutularını listeler', async () => {
+    vi.mocked(workOrdersService.listStepMembers).mockResolvedValue([
+      { id: 'u1', name: 'Ali Usta', role: 'usta' },
+      { id: 'u2', name: 'Ayşe Usta', role: 'usta' },
+    ])
+
+    renderSelect({
+      multiple: true,
+      value: ['u1'],
+      onChange: () => {},
+      fallbackNames: {},
+    })
+
+    expect(
+      await screen.findByRole('checkbox', { name: 'Ali Usta' }),
+    ).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Ayşe Usta' })).not.toBeChecked()
+  })
+
+  it('formdan üye ekleme diyaloğunu açar', async () => {
+    vi.mocked(workOrdersService.listStepMembers).mockResolvedValue([])
+
+    renderSelect()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Usta ekle' }))
+
+    expect(screen.getByText(/ekibe eklenir/i)).toBeInTheDocument()
+  })
+
+  it('üye ekleme diyaloğu gönderildiğinde üst adım formunu tetiklemez', async () => {
+    vi.mocked(workOrdersService.listStepMembers).mockResolvedValue([])
+    vi.mocked(workOrdersService.createStepMember).mockResolvedValue({
+      id: 'u-new',
+      name: 'Yeni Usta',
+      role: 'usta',
+    })
+
+    const onParentSubmit = vi.fn((event: SubmitEvent) => event.preventDefault())
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <form onSubmit={onParentSubmit}>
+          <StepMemberSelect
+            stepKey="imalat"
+            id="step-imalat-assignee"
+            label="Ustalar"
+            addLabel="Usta ekle"
+            multiple
+            value={[]}
+            onChange={() => {}}
+            fallbackNames={{}}
+          />
+        </form>
+      </QueryClientProvider>,
+    )
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Usta ekle' }))
+    await user.type(screen.getByLabelText('Ad soyad'), 'Yeni Usta')
+    await user.type(screen.getByLabelText('E-posta'), 'yeni@ornek.com')
+    await user.type(screen.getByLabelText('Telefon'), '5551112233')
+    await user.type(screen.getByLabelText('Şifre'), 'Sifre123!')
+    await user.click(screen.getByRole('button', { name: 'Üye ekle' }))
+
+    await waitFor(() =>
+      expect(workOrdersService.createStepMember).toHaveBeenCalled(),
+    )
+    expect(onParentSubmit).not.toHaveBeenCalled()
   })
 })

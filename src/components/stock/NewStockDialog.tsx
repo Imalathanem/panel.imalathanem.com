@@ -14,12 +14,14 @@ import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { UnitPicker } from '@/components/stock/UnitPicker'
+import { UnitPricePicker } from '@/components/stock/UnitPricePicker'
+import { syncUnitPricesForUnits, STOCK_UNIT_LABELS } from '@/lib/stock'
 import {
   createStockSchema,
   type CreateStockFormValues,
 } from '@/schemas/stock.schema'
 import { stockService } from '@/services/stock.service'
-import type { StockItem } from '@/types/stock.types'
+import type { StockItem, StockUnit } from '@/types/stock.types'
 
 interface NewStockDialogProps {
   open: boolean
@@ -35,6 +37,7 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
     handleSubmit,
     reset,
     setValue,
+    getValues,
     formState: { errors },
   } = useForm<CreateStockFormValues>({
     resolver: zodResolver(createStockSchema),
@@ -45,15 +48,24 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
       unit: 'adet',
       units: ['adet'],
       minLevel: 10,
+      unitPrices: { adet: 0 },
       location: '',
       note: '',
     },
   })
 
-  // watch() yerine useWatch: watch'in dondurdugu fonksiyon memoize edilemedigi
-  // icin React Compiler bilesenin tamamini optimizasyon disi birakiyor.
   const units = useWatch({ control, name: 'units' })
   const unit = useWatch({ control, name: 'unit' })
+  const unitPrices = useWatch({ control, name: 'unitPrices' }) ?? {}
+
+  const syncUnits = (nextUnits: StockUnit[]) => {
+    setValue('units', nextUnits, { shouldValidate: true })
+    setValue(
+      'unitPrices',
+      syncUnitPricesForUnits(nextUnits, getValues('unitPrices')),
+      { shouldValidate: true },
+    )
+  }
 
   const createMutation = useMutation({
     mutationFn: stockService.create,
@@ -69,6 +81,7 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
         units: payload.units,
         minLevel: payload.minLevel,
         location: payload.location,
+        unitPrices: payload.unitPrices,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         note: payload.note ?? null,
@@ -100,6 +113,10 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
     },
   })
 
+  const unitPriceErrors = errors.unitPrices as
+    | Partial<Record<StockUnit, { message?: string }>>
+    | undefined
+
   return (
     <Dialog
       open={open}
@@ -119,6 +136,7 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
             minLevel: values.minLevel,
             location: values.location,
             note: values.note || null,
+            unitPrices: values.unitPrices,
           }),
         )}
       >
@@ -146,6 +164,39 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
             />
           )}
         />
+        <UnitPicker
+          idPrefix="stock"
+          units={units}
+          unit={unit}
+          onUnitsChange={syncUnits}
+          onUnitChange={(unit) =>
+            setValue('unit', unit, { shouldValidate: true })
+          }
+          unitsError={errors.units?.message}
+          unitError={errors.unit?.message}
+        />
+
+        <Controller
+          name="unitPrices"
+          control={control}
+          render={({ field }) => (
+            <UnitPricePicker
+              idPrefix="stock"
+              units={units}
+              unitPrices={unitPrices}
+              errors={Object.fromEntries(
+                units.map((item) => [
+                  item,
+                  unitPriceErrors?.[item]?.message,
+                ]),
+              )}
+              onUnitPriceChange={(unit, value) => {
+                field.onChange({ ...field.value, [unit]: value })
+              }}
+            />
+          )}
+        />
+
         <div className="grid gap-4 sm:grid-cols-2">
           <Controller
             name="quantity"
@@ -154,7 +205,7 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
               <FormField
                 {...field}
                 id="stock-qty"
-                label="Miktar"
+                label={`Başlangıç stoku (${STOCK_UNIT_LABELS[unit]})`}
                 type="number"
                 min={0}
                 step="any"
@@ -178,20 +229,6 @@ export function NewStockDialog({ open, onOpenChange }: NewStockDialogProps) {
             )}
           />
         </div>
-
-        <UnitPicker
-          idPrefix="stock"
-          units={units}
-          unit={unit}
-          onUnitsChange={(units) =>
-            setValue('units', units, { shouldValidate: true })
-          }
-          onUnitChange={(unit) =>
-            setValue('unit', unit, { shouldValidate: true })
-          }
-          unitsError={errors.units?.message}
-          unitError={errors.unit?.message}
-        />
 
         <Controller
           name="location"

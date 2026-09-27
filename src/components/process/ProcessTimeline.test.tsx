@@ -56,6 +56,34 @@ describe('süreç timeline', () => {
     expect(screen.getByText('Ali Usta')).toBeInTheDocument()
     expect(screen.getByText('kapaklar hazır')).toBeInTheDocument()
     expect(screen.getByText(/Burak/)).toBeInTheDocument()
+    expect(screen.getByText('Adım geçmişi')).toBeInTheDocument()
+  })
+
+  it('birden fazla ustayı virgülle gösterir', () => {
+    render(
+      <ProcessTimeline
+        order={orderWith([
+          {
+            key: 'imalat',
+            order: 0,
+            status: 'tamamlandi',
+            data: {
+              assignees: [
+                { id: 'u1', name: 'Ali Usta' },
+                { id: 'u2', name: 'Ayşe Usta' },
+              ],
+              assigneeId: 'u1',
+              assigneeName: 'Ali Usta',
+              notes: null,
+            },
+            savedAt: '2026-03-01T10:00:00.000Z',
+            savedBy: 'Burak',
+          },
+        ])}
+      />,
+    )
+
+    expect(screen.getByText('Ali Usta, Ayşe Usta')).toBeInTheDocument()
   })
 
   it('tamamlanmamış adımı çizmez', () => {
@@ -141,7 +169,7 @@ describe('süreç timeline', () => {
   it('tamamlanan adım yoksa hiçbir şey çizmez', () => {
     const { container } = render(<ProcessTimeline order={orderWith([])} />)
 
-    expect(container).toBeEmptyDOMElement()
+    expect(container.firstChild).toBeNull()
   })
 
   it('müşteri onayı false olan eski montaj kaydında Hayır gösterir', () => {
@@ -160,7 +188,7 @@ describe('süreç timeline', () => {
       />,
     )
 
-    expect(screen.getByText('Müşteri onayı:')).toBeInTheDocument()
+    expect(screen.getByText('Müşteri onayı')).toBeInTheDocument()
     expect(screen.getByText('Hayır')).toBeInTheDocument()
   })
 })

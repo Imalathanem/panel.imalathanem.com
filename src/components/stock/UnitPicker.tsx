@@ -30,6 +30,9 @@ export function UnitPicker({
   unitsError,
   unitError,
 }: UnitPickerProps) {
+  const showTrackUnitSelect = units.length > 1
+  const singleTrackUnit = units.length === 1 ? units[0] : null
+
   const toggle = (candidate: StockUnit) => {
     const selected = units.includes(candidate)
       ? units.filter((item) => item !== candidate)
@@ -42,6 +45,11 @@ export function UnitPicker({
 
     onUnitsChange(selected)
 
+    if (selected.length === 1) {
+      onUnitChange(selected[0] as StockUnit)
+      return
+    }
+
     // Takip birimi listeden çıktıysa kalanların ilkine kaydır.
     if (!selected.includes(unit)) {
       onUnitChange(selected[0] as StockUnit)
@@ -51,7 +59,7 @@ export function UnitPicker({
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-2">
-        <Label htmlFor={`${idPrefix}-units`}>Birimler</Label>
+        <Label htmlFor={`${idPrefix}-units`}>Satış birimleri</Label>
         <div
           id={`${idPrefix}-units`}
           className="flex flex-wrap gap-2"
@@ -91,26 +99,36 @@ export function UnitPicker({
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={`${idPrefix}-unit`}>Stok takip birimi</Label>
-        <Select
-          id={`${idPrefix}-unit`}
-          value={unit}
-          onChange={(event) => onUnitChange(event.target.value as StockUnit)}
-        >
-          {units.map((candidate) => (
-            <option key={candidate} value={candidate}>
-              {STOCK_UNIT_LABELS[candidate]}
-            </option>
-          ))}
-        </Select>
-        <p className="text-xs text-muted-foreground">
-          Eldeki miktar bu birimden sayılır.
-        </p>
-        {unitError ? (
-          <p className="text-sm text-destructive">{unitError}</p>
-        ) : null}
-      </div>
+      {showTrackUnitSelect ? (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${idPrefix}-unit`}>Stok takip birimi</Label>
+          <p className="text-xs text-muted-foreground">
+            Birden fazla satış birimi seçildi; eldeki miktar hangi birimden
+            sayılacak?
+          </p>
+          <Select
+            id={`${idPrefix}-unit`}
+            value={unit}
+            onChange={(event) => onUnitChange(event.target.value as StockUnit)}
+          >
+            {units.map((candidate) => (
+              <option key={candidate} value={candidate}>
+                {STOCK_UNIT_LABELS[candidate]}
+              </option>
+            ))}
+          </Select>
+          {unitError ? (
+            <p className="text-sm text-destructive">{unitError}</p>
+          ) : null}
+        </div>
+      ) : singleTrackUnit ? (
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Stok takip birimi:</span>
+          <span className="rounded-md border border-border bg-muted/40 px-2 py-0.5 font-medium">
+            {STOCK_UNIT_LABELS[singleTrackUnit]}
+          </span>
+        </div>
+      ) : null}
     </div>
   )
 }

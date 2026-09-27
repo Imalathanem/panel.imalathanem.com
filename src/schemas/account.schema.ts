@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ACCOUNT_TYPES, TRANSACTION_TYPES } from '@/types/account.types'
+import { ACCOUNT_TYPES, CURRENCIES, TRANSACTION_TYPES } from '@/types/account.types'
 
 /**
  * Zorunlu tek alan ad/unvan. Diger alanlar bos gecilebilir; VKN/TC girilirse
@@ -10,6 +10,7 @@ export const createAccountSchema = z.object({
   type: z.enum(ACCOUNT_TYPES, {
     errorMap: () => ({ message: 'Tip seçin' }),
   }),
+  currency: z.enum(CURRENCIES).default('TRY'),
   phone: z.string().trim().max(30, 'Telefon en fazla 30 karakter').optional(),
   city: z.string().trim().max(100, 'Şehir en fazla 100 karakter').optional(),
   address: z.string().trim().max(300, 'Adres en fazla 300 karakter').optional(),

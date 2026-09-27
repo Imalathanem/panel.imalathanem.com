@@ -52,6 +52,7 @@ const CUSTOMER = {
   address: '',
   taxNumber: '',
   balance: 0,
+  currency: 'TRY' as const,
   createdAt: '',
   updatedAt: '',
   note: null,

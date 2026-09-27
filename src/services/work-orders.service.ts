@@ -97,10 +97,34 @@ export const workOrdersService = {
     return response.data
   },
 
+  async deleteQuote(id: string, quoteId: string): Promise<WorkOrder> {
+    const response = await apiClient.delete<WorkOrder>(
+      `/work-orders/${id}/quotes/${quoteId}`,
+    )
+    return response.data
+  },
+
   /** Adım ataması için ekip listesi; rol sunucuda `:key`'den türer. */
   async listStepMembers(key: ProcessStep): Promise<StepMember[]> {
     const response = await apiClient.get<StepMember[]>(
       `/work-orders/step-members/${key}`,
+    )
+    return response.data
+  },
+
+  /** Adım formundan ekip üyesi; rol sunucuda `:key`'den türer. */
+  async createStepMember(
+    key: ProcessStep,
+    payload: {
+      name: string
+      email: string
+      phone: string
+      password: string
+    },
+  ): Promise<StepMember> {
+    const response = await apiClient.post<StepMember>(
+      `/work-orders/step-members/${key}`,
+      payload,
     )
     return response.data
   },

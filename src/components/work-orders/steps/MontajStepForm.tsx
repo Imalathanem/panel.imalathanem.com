@@ -7,10 +7,10 @@ import {
   type MontajStepFormValues,
 } from '@/schemas/work-order-step.schema'
 import type { StepFormProps } from './step-form.types'
-import { stepText } from './step-data'
+import { stepAssigneeIds, stepAssigneeNames, stepText } from './step-data'
 import { StepMemberSelect } from './StepMemberSelect'
 
-/** Montaj adımı: usta ataması ve montaj notu. */
+/** Montaj adımı: birden fazla usta (zorunlu değil) ve montaj notu. */
 export function MontajStepForm({
   formId,
   step,
@@ -25,7 +25,7 @@ export function MontajStepForm({
   } = useForm<MontajStepFormValues>({
     resolver: zodResolver(montajStepSchema),
     defaultValues: {
-      assigneeId: stepText(step.data?.assigneeId),
+      assigneeIds: stepAssigneeIds(step.data),
       notes: stepText(step.data?.notes),
     },
   })
@@ -39,27 +39,29 @@ export function MontajStepForm({
       className="space-y-4"
       onSubmit={handleSubmit((values) =>
         onSave({
-          assigneeId: values.assigneeId,
+          assigneeIds: values.assigneeIds,
           notes: values.notes || null,
         }),
       )}
     >
       <Controller
-        name="assigneeId"
+        name="assigneeIds"
         control={control}
         render={({ field }) => (
           <StepMemberSelect
+            multiple
             stepKey="montaj"
             id="step-montaj-assignee"
-            label="Usta"
-            value={field.value ?? ''}
-            onChange={(memberId) => {
+            label="Ustalar"
+            addLabel="Usta ekle"
+            value={field.value}
+            onChange={(memberIds) => {
               onDirtyChange(true)
-              field.onChange(memberId)
+              field.onChange(memberIds)
             }}
             disabled={readOnly}
-            error={errors.assigneeId?.message}
-            fallbackName={stepText(step.data?.assigneeName)}
+            error={errors.assigneeIds?.message}
+            fallbackNames={stepAssigneeNames(step.data)}
           />
         )}
       />

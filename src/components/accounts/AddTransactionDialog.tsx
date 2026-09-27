@@ -9,6 +9,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { TRANSACTION_TYPE_LABELS } from '@/lib/accounts'
+import type { Currency } from '@/types/account.types'
 import {
   addTransactionSchema,
   type AddTransactionFormValues,
@@ -20,12 +21,14 @@ interface AddTransactionDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   accountId: string
+  currency: Currency
 }
 
 export function AddTransactionDialog({
   open,
   onOpenChange,
   accountId,
+  currency,
 }: AddTransactionDialogProps) {
   const queryClient = useQueryClient()
 
@@ -94,7 +97,7 @@ export function AddTransactionDialog({
             <FormField
               {...field}
               id="txn-amount"
-              label="Tutar (₺)"
+              label={`Tutar (${currency})`}
               type="number"
               min={0}
               step="0.01"

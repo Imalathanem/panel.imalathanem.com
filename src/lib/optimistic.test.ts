@@ -102,6 +102,34 @@ describe('optimistik liste guncellemeleri', () => {
     expect(page?.total).toBe(2)
   })
 
+  it('ayni onek altinda duz dizi tutan sorgu mutasyonu dusurmez', async () => {
+    // Regresyon: DashboardPage gibi ekranlar bir zamanlar page.items dondurup
+    // onbellege dizi yaziyordu; yayma operatoru "items is not iterable" ile
+    // patlayip is emri olusturmayi tamamen engelliyordu.
+    const arrayKey = [...LIST_KEY, { limit: 5 }]
+    const pageKey = [...LIST_KEY, { page: 1 }]
+    queryClient.setQueryData(arrayKey, [{ id: 'a', name: 'A' }])
+    queryClient.setQueryData(pageKey, makePage([{ id: 'a', name: 'A' }], 1))
+
+    const context = await prependOptimistic<Row>(queryClient, LIST_KEY, {
+      id: 'temp-1',
+      name: 'Yeni',
+    })
+
+    // Dizi tutan sorgu atlanir, zarf tutan sorgu yine de guncellenir.
+    expect(queryClient.getQueryData(arrayKey)).toEqual([{ id: 'a', name: 'A' }])
+    expect(
+      queryClient.getQueryData<Paginated<Row>>(pageKey)?.items.map((r) => r.id),
+    ).toEqual(['temp-1', 'a'])
+
+    expect(() =>
+      replaceOptimistic<Row>(queryClient, LIST_KEY, context.tempId, {
+        id: 'gercek',
+        name: 'Yeni',
+      }),
+    ).not.toThrow()
+  })
+
   it('gecici kimlik her cagrida farkli', () => {
     expect(newTempId()).not.toBe(newTempId())
     expect(newTempId().startsWith('temp-')).toBe(true)

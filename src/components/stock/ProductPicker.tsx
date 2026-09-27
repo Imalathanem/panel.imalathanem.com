@@ -6,6 +6,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { FormError } from "@/components/FormError";
 import { FormField } from "@/components/FormField";
 import { UnitPicker } from "@/components/stock/UnitPicker";
+import { UnitPricePicker } from "@/components/stock/UnitPricePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,20 +15,22 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
 import { canManageStock } from "@/lib/permissions";
-import { STOCK_UNIT_LABELS } from "@/lib/stock";
+import { STOCK_UNIT_LABELS, syncUnitPricesForUnits } from "@/lib/stock";
 import { cn } from "@/lib/utils";
 import {
   createStockSchema,
   type CreateStockFormValues,
 } from "@/schemas/stock.schema";
 import { stockService } from "@/services/stock.service";
-import type { StockItem, StockUnit } from "@/types/stock.types";
+import type { StockItem, StockUnit, StockUnitPrices } from "@/types/stock.types";
 
 export interface PickedProduct {
-  id: string;
-  name: string;
+  id: string
+  name: string
   /** Bu ürünün iş emrinde seçilebileceği birimler. */
-  units: StockUnit[];
+  units: StockUnit[]
+  /** Stok kartındaki birim fiyatları (TRY). */
+  unitPrices: StockUnitPrices
 }
 
 interface ProductPickerProps {
@@ -72,16 +75,17 @@ export function ProductPicker({
 
   useOnClickOutside(containerRef, close, open);
 
+  // Zarf onbellekte kalir; bilesene yalnizca items verilir. Dizi yazmak,
+  // ayni oneke iyimser ekleme gelirse "items is not iterable" uretir.
   const listQuery = useQuery({
     queryKey: ["stock", "picker", debouncedSearch],
-    queryFn: async () => {
-      const page = await stockService.list({
+    queryFn: () =>
+      stockService.list({
         search: debouncedSearch || undefined,
         sort: "ad",
         limit: 8,
-      });
-      return page.items;
-    },
+      }),
+    select: (page) => page.items,
     enabled: open && !creating,
   });
 
@@ -90,6 +94,7 @@ export function ProductPicker({
       id: item.id,
       name: item.name,
       units: item.units.length ? item.units : [item.unit],
+      unitPrices: item.unitPrices ?? {},
     });
     setSearch("");
     close();
@@ -271,6 +276,7 @@ function InlineProductForm({
     control,
     handleSubmit,
     setValue,
+    getValues,
     formState: { errors },
   } = useForm<CreateStockFormValues>({
     resolver: zodResolver(createStockSchema),
@@ -281,6 +287,7 @@ function InlineProductForm({
       unit: "adet",
       units: ["adet"],
       minLevel: 0,
+      unitPrices: { adet: 0 },
       location: "",
       note: "",
     },
@@ -290,6 +297,20 @@ function InlineProductForm({
   // icin React Compiler bilesenin tamamini optimizasyon disi birakiyor.
   const units = useWatch({ control, name: "units" });
   const unit = useWatch({ control, name: "unit" });
+  const unitPrices = useWatch({ control, name: "unitPrices" }) ?? {};
+
+  const syncUnits = (nextUnits: StockUnit[]) => {
+    setValue("units", nextUnits, { shouldValidate: true });
+    setValue(
+      "unitPrices",
+      syncUnitPricesForUnits(nextUnits, getValues("unitPrices")),
+      { shouldValidate: true },
+    );
+  };
+
+  const unitPriceErrors = errors.unitPrices as
+    | Partial<Record<StockUnit, { message?: string }>>
+    | undefined;
 
   const createMutation = useMutation({
     mutationFn: stockService.create,
@@ -301,7 +322,7 @@ function InlineProductForm({
 
   return (
     <div className="space-y-3 p-2">
-      <p className="text-xs font-bold tracking-[0.1em] text-muted-foreground uppercase">
+      <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
         Yeni ürün
       </p>
 
@@ -334,14 +355,46 @@ function InlineProductForm({
         idPrefix="product-picker"
         units={units}
         unit={unit}
-        onUnitsChange={(units) =>
-          setValue("units", units, { shouldValidate: true })
-        }
+        onUnitsChange={syncUnits}
         onUnitChange={(unit) =>
           setValue("unit", unit, { shouldValidate: true })
         }
         unitsError={errors.units?.message}
         unitError={errors.unit?.message}
+      />
+
+      <Controller
+        name="unitPrices"
+        control={control}
+        render={({ field }) => (
+          <UnitPricePicker
+            idPrefix="product-picker"
+            units={units}
+            unitPrices={unitPrices}
+            errors={Object.fromEntries(
+              units.map((item) => [item, unitPriceErrors?.[item]?.message]),
+            )}
+            onUnitPriceChange={(unit, value) => {
+              field.onChange({ ...field.value, [unit]: value });
+            }}
+          />
+        )}
+      />
+
+      <Controller
+        name="quantity"
+        control={control}
+        render={({ field }) => (
+          <FormField
+            {...field}
+            id="product-picker-qty"
+            label={`Başlangıç stoku (${STOCK_UNIT_LABELS[unit]})`}
+            type="number"
+            min={0}
+            step="any"
+            error={errors.quantity?.message}
+          />
+        )}
       />
 
       <FormError error={createMutation.error} />
@@ -359,12 +412,13 @@ function InlineProductForm({
             createMutation.mutate({
               name: values.name,
               sku: values.sku,
-              quantity: 0,
+              quantity: values.quantity,
               unit: values.unit,
               units: values.units,
               minLevel: 0,
               location: "",
               note: null,
+              unitPrices: values.unitPrices,
             }),
           )}
         >

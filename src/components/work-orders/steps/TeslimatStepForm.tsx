@@ -10,7 +10,7 @@ import type { StepFormProps } from './step-form.types'
 import { stepText } from './step-data'
 import { StepMemberSelect } from './StepMemberSelect'
 
-/** Sevkiyat adımı: şoför ataması ve sevkiyat notu. */
+/** Sevkiyat adımı: tek şoför (zorunlu değil) ve sevkiyat notu. */
 export function TeslimatStepForm({
   formId,
   step,
@@ -39,7 +39,7 @@ export function TeslimatStepForm({
       className="space-y-4"
       onSubmit={handleSubmit((values) =>
         onSave({
-          driverId: values.driverId,
+          driverId: values.driverId || null,
           notes: values.notes || null,
         }),
       )}
@@ -52,6 +52,7 @@ export function TeslimatStepForm({
             stepKey="teslimat"
             id="step-teslimat-driver"
             label="Şoför"
+            addLabel="Şoför ekle"
             value={field.value ?? ''}
             onChange={(memberId) => {
               onDirtyChange(true)

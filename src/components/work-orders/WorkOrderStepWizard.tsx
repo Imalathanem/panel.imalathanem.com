@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { FormError } from '@/components/FormError'
 import { ProcessRail } from '@/components/process/ProcessRail'
-import { ProcessTimeline } from '@/components/process/ProcessTimeline'
 import { STEP_FORMS } from '@/components/work-orders/steps'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
@@ -197,8 +196,6 @@ export function WorkOrderStepWizard({ order }: WorkOrderStepWizardProps) {
           </p>
         ) : null}
       </div>
-
-      <ProcessTimeline order={order} />
     </section>
   )
 }

@@ -10,6 +10,8 @@ import {
 } from '@/schemas/work-order-step.schema'
 import type { StepFormProps } from './step-form.types'
 import { toDateInput, stepText } from './step-data'
+import { OlcuLineEditor } from './OlcuLineEditor'
+import { parseOlcuLinesFromStep, serializeOlcuLine } from '@/lib/olcu-line'
 
 export function OlcuStepForm({
   formId,
@@ -22,28 +24,32 @@ export function OlcuStepForm({
   const {
     control,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<OlcuStepFormValues>({
     resolver: zodResolver(olcuStepSchema),
     defaultValues: {
       measuredAt: toDateInput(step.data?.measuredAt),
-      dimensions: stepText(step.data?.dimensions),
+      lines: parseOlcuLinesFromStep(step.data),
       notes: stepText(step.data?.notes),
     },
   })
+
+  const legacyDimensions =
+    typeof step.data?.dimensions === 'string' && step.data.dimensions.trim().length > 0
+      ? step.data.dimensions
+      : null
 
   return (
     <div className="space-y-4">
       <form
         id={formId}
-        /* Kirlilik DOM change olayindan bildirilir: effect icinde setState
-           kaskad render yaratir (react-hooks/set-state-in-effect). */
         onChange={() => onDirtyChange(true)}
         className="space-y-4"
         onSubmit={handleSubmit((values) =>
           onSave({
             measuredAt: values.measuredAt || null,
-            dimensions: values.dimensions,
+            lines: values.lines.map(serializeOlcuLine),
             notes: values.notes || null,
           }),
         )}
@@ -63,31 +69,22 @@ export function OlcuStepForm({
             />
           )}
         />
-        <Controller
-          name="dimensions"
+
+        {legacyDimensions &&
+        (!Array.isArray(step.data?.lines) || step.data.lines.length === 0) ? (
+          <p className="rounded-md border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+            Eski kayıt özeti: {legacyDimensions}
+          </p>
+        ) : null}
+
+        <OlcuLineEditor
           control={control}
-          render={({ field }) => (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="step-olcu-dimensions">Ölçüler</Label>
-              <Textarea
-                id="step-olcu-dimensions"
-                value={field.value ?? ''}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                name={field.name}
-                ref={field.ref}
-                rows={3}
-                disabled={readOnly}
-                placeholder="Örn. 120x80 tezgah, 240x60 dolap"
-              />
-              {errors.dimensions ? (
-                <p className="text-[0.8rem] font-medium text-destructive">
-                  {errors.dimensions.message}
-                </p>
-              ) : null}
-            </div>
-          )}
+          setValue={setValue}
+          errors={errors}
+          readOnly={readOnly}
+          onDirtyChange={onDirtyChange}
         />
+
         <Controller
           name="notes"
           control={control}
@@ -108,6 +105,7 @@ export function OlcuStepForm({
           )}
         />
       </form>
+
       <FileAttachments
         ownerEntity="work_order"
         ownerId={order.id}

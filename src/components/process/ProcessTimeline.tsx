@@ -1,6 +1,13 @@
 import { PROCESS_STEP_LABELS, type ProcessStep } from '@/lib/process'
-import { formatDateTimeTr, formatQuoteAmountTr } from '@/lib/work-order'
+import {
+  formatDateTimeTr,
+  formatDateTr,
+  formatQuoteAmountTr,
+} from '@/lib/work-order'
+import { StatusChip } from '@/components/ui/status-chip'
 import type { WorkOrder, WorkOrderStep } from '@/types/work-order.types'
+import { formatAssigneeNames } from '@/components/work-orders/steps/step-data'
+import { STOCK_UNIT_LABELS } from '@/lib/stock'
 
 interface ProcessTimelineProps {
   order: WorkOrder
@@ -26,12 +33,11 @@ const boolText = (value: unknown) =>
 const STEP_DETAILS: Record<ProcessStep, DetailField[]> = {
   olcu: [
     { key: 'measuredAt', label: 'Ölçü tarihi', format: dateText },
-    { key: 'dimensions', label: 'Ölçüler' },
     { key: 'notes', label: 'Not' },
   ],
   teklif: [],
   imalat: [
-    { key: 'assigneeName', label: 'Usta' },
+    { key: 'assigneeName', label: 'Ustalar' },
     { key: 'notes', label: 'Üretim notu' },
   ],
   teslimat: [
@@ -41,7 +47,7 @@ const STEP_DETAILS: Record<ProcessStep, DetailField[]> = {
     { key: 'address', label: 'Teslim adresi' },
   ],
   montaj: [
-    { key: 'assigneeName', label: 'Usta' },
+    { key: 'assigneeName', label: 'Ustalar' },
     { key: 'notes', label: 'Montaj notu' },
     { key: 'installedAt', label: 'Montaj tarihi', format: dateText },
     { key: 'teamName', label: 'Montaj ekibi' },
@@ -56,15 +62,57 @@ function detailRows(step: WorkOrderStep): { label: string; value: string }[] {
   return STEP_DETAILS[step.key]
     .map((field) => {
       const raw = data[field.key]
-      const value = field.format
-        ? field.format(raw)
-        : typeof raw === 'string'
-          ? raw.trim()
-          : ''
+      const value =
+        field.key === 'assigneeName'
+          ? formatAssigneeNames(data)
+          : field.format
+            ? field.format(raw)
+            : typeof raw === 'string'
+              ? raw.trim()
+              : ''
 
       return { label: field.label, value }
     })
     .filter((row) => row.value.length > 0)
+}
+
+function olcuRows(step: WorkOrderStep): { label: string; value: string }[] {
+  const data = step.data ?? {}
+  const rows: { label: string; value: string }[] = []
+
+  if (typeof data.dimensions === 'string' && data.dimensions.trim()) {
+    rows.push({ label: 'Özet', value: data.dimensions.trim() })
+  }
+
+  if (Array.isArray(data.lines)) {
+    for (const [index, raw] of data.lines.entries()) {
+      const line = raw as Record<string, unknown>
+      const name =
+        typeof line.productName === 'string' ? line.productName : `Satır ${index + 1}`
+      const unit =
+        typeof line.unit === 'string'
+          ? STOCK_UNIT_LABELS[line.unit as keyof typeof STOCK_UNIT_LABELS] ?? line.unit
+          : ''
+      const total =
+        typeof line.lineTotal === 'number'
+          ? formatQuoteAmountTr(line.lineTotal)
+          : null
+
+      rows.push({
+        label: name,
+        value: total ? `${unit} · ${total}` : unit,
+      })
+    }
+  }
+
+  if (typeof data.totalAmount === 'number' && data.totalAmount > 0) {
+    rows.push({
+      label: 'Toplam',
+      value: formatQuoteAmountTr(data.totalAmount),
+    })
+  }
+
+  return rows
 }
 
 /** Teklif adımının kendi verisi yok: onaylı teklif iş emrinde durur. */
@@ -75,69 +123,132 @@ function quoteRows(order: WorkOrder): { label: string; value: string }[] {
 
   if (!approved) return []
 
-  return [
+  const rows: { label: string; value: string }[] = [
     {
       label: 'Onaylı teklif',
       value: approved.title || `Teklif #${approved.no}`,
     },
     { label: 'Tutar', value: formatQuoteAmountTr(approved.amount) },
   ]
+
+  if (approved.validUntil) {
+    rows.push({
+      label: 'Geçerlilik',
+      value: formatDateTr(approved.validUntil),
+    })
+  }
+
+  if (approved.note) {
+    rows.push({ label: 'Teklif notu', value: approved.note })
+  }
+
+  if (approved.decidedBy) {
+    rows.push({ label: 'Onaylayan', value: approved.decidedBy })
+  }
+
+  if (approved.decidedAt) {
+    rows.push({
+      label: 'Onay tarihi',
+      value: formatDateTimeTr(approved.decidedAt),
+    })
+  }
+
+  return rows
+}
+
+function stepRows(step: WorkOrderStep, order: WorkOrder) {
+  if (step.key === 'teklif') return quoteRows(order)
+  if (step.key === 'olcu') {
+    const lineRows = olcuRows(step)
+    const baseRows = detailRows(step)
+    return [...lineRows, ...baseRows]
+  }
+  return detailRows(step)
 }
 
 /**
- * Geçilen adımların dökümü. Kaynak `steps[]` — `activity[]` yalnızca mesaj
- * metni tutuyor, girilen alanlar orada yok.
+ * Tamamlanan adımların dökümü. Süreç kartından ayrı bir bölüm olarak
+ * gösterilir; kaynak `steps[]` — `activity[]` yalnızca mesaj metni tutuyor.
  */
 export function ProcessTimeline({ order }: ProcessTimelineProps) {
-  const done = order.steps.filter((step) => step.status === 'tamamlandi')
+  const completed = order.steps
+    .filter((step) => step.status === 'tamamlandi')
+    .sort((a, b) => a.order - b.order)
 
-  if (done.length === 0) return null
+  if (completed.length === 0) return null
 
   return (
-    <div className="mt-6 border-t border-border pt-4">
-      <h3 className="mb-3 text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase">
-        Geçmiş adımlar
-      </h3>
-      <ol className="space-y-4">
-        {done.map((step) => {
-          const rows =
-            step.key === 'teklif' ? quoteRows(order) : detailRows(step)
+    <section className="rounded-lg border border-border bg-card p-5">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase">
+          Adım geçmişi
+        </h2>
+        <p className="mono text-xs text-muted-foreground">
+          {completed.length} / {order.steps.length} adım
+        </p>
+      </div>
+
+      <ol className="relative space-y-0">
+        {completed.map((step, index) => {
+          const rows = stepRows(step, order)
+          const isLast = index === completed.length - 1
 
           return (
-            <li key={step.key} className="relative pl-5">
-              <span
-                aria-hidden="true"
-                className="absolute top-1.5 left-0 size-2 rounded-full bg-status-ok"
-              />
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <p className="font-semibold">{PROCESS_STEP_LABELS[step.key]}</p>
+            <li key={step.key} className="relative flex gap-4 pb-6 last:pb-0">
+              {!isLast ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-8 left-[0.6875rem] h-[calc(100%-1.25rem)] w-px bg-border"
+                />
+              ) : null}
+
+              <div className="relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-status-ok bg-status-ok/10">
+                <span className="mono text-[0.625rem] font-bold text-status-ok-text">
+                  {index + 1}
+                </span>
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold">
+                    {PROCESS_STEP_LABELS[step.key]}
+                  </p>
+                  <StatusChip tone="ok">Tamamlandı</StatusChip>
+                </div>
+
                 {step.savedAt ? (
-                  <p className="text-xs text-muted-foreground">
-                    {step.savedBy} ·{' '}
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {step.savedBy ?? '—'}
+                    {' · kaydedildi '}
                     <span className="mono">
                       {formatDateTimeTr(step.savedAt)}
                     </span>
                   </p>
                 ) : null}
+
+                {rows.length > 0 ? (
+                  <dl className="mt-3 grid gap-2 rounded-md border border-border/70 bg-muted/30 p-3 text-sm sm:grid-cols-2">
+                    {rows.map((row) => (
+                      <div key={row.label} className="min-w-0">
+                        <dt className="text-[0.6875rem] font-bold tracking-[0.08em] text-muted-foreground uppercase">
+                          {row.label}
+                        </dt>
+                        <dd className="mt-0.5 whitespace-pre-wrap font-medium">
+                          {row.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Bu adımda ek alan girilmedi.
+                  </p>
+                )}
               </div>
-              {rows.length > 0 ? (
-                <dl className="mt-1 space-y-0.5 text-sm">
-                  {rows.map((row) => (
-                    <div key={row.label} className="flex flex-wrap gap-x-2">
-                      <dt className="text-muted-foreground">{row.label}:</dt>
-                      <dd className="whitespace-pre-wrap">{row.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : (
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Detay girilmedi.
-                </p>
-              )}
             </li>
           )
         })}
       </ol>
-    </div>
+    </section>
   )
 }

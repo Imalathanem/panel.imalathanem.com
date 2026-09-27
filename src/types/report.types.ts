@@ -1,3 +1,4 @@
+import type { Currency, CurrencyTotals } from '@/types/account.types'
 import type { ProductionStatus } from '@/types/production.types'
 import type { ShipmentStatus } from '@/types/shipping.types'
 import type { WorkOrderStatus } from '@/types/work-order.types'
@@ -27,6 +28,7 @@ export interface CustomerBalanceRow {
   code: string
   name: string
   balance: number
+  currency: Currency
 }
 
 export interface ReportSummary {
@@ -53,8 +55,8 @@ export interface ReportSummary {
     critical: CriticalStockRow[]
   }
   customers: {
-    receivable: number
-    payable: number
+    receivableByCurrency: CurrencyTotals
+    payableByCurrency: CurrencyTotals
     topDebtors: CustomerBalanceRow[]
   }
 }

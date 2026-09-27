@@ -16,23 +16,23 @@ interface StepFormEntry {
 export const STEP_FORMS: Record<ProcessStep, StepFormEntry> = {
   olcu: {
     Component: OlcuStepForm,
-    hint: 'Sahada alınan ölçüler, fotoğraf ve belgeler.',
+    hint: 'Ürün satırları girin; birim fiyat ile satır ve toplam tutar hesaplanır.',
   },
   teklif: {
     Component: TeklifStepForm,
-    hint: 'Adım, onaylı bir teklif olduğunda kaydedilebilir.',
+    hint: 'Teklif ekleyin ve onaylayın; adım onaylı teklifle tamamlanır.',
   },
   imalat: {
     Component: ImalatStepForm,
-    hint: 'İşi yapacak usta ve üretim süreci notları.',
+    hint: 'Usta ataması zorunlu değil; birden fazla usta seçilebilir. Kayıttan sonra da usta eklenebilir.',
   },
   teslimat: {
     Component: TeslimatStepForm,
-    hint: 'Sevkiyatı yapacak şoför ve sevkiyat notları.',
+    hint: 'Şoför ataması zorunlu değil. Kayıttan sonra da şoför değiştirilebilir.',
   },
   montaj: {
     Component: MontajStepForm,
-    hint: 'Montajı yapacak usta ve montaj notları.',
+    hint: 'Usta ataması zorunlu değil; birden fazla usta seçilebilir. Kayıttan sonra da usta eklenebilir.',
   },
 }
 

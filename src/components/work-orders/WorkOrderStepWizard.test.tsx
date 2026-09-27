@@ -8,7 +8,11 @@ import { workOrdersService } from '@/services/work-orders.service'
 import type { WorkOrder } from '@/types/work-order.types'
 
 vi.mock('@/services/work-orders.service', () => ({
-  workOrdersService: { saveStep: vi.fn(), listStepMembers: vi.fn() },
+  workOrdersService: {
+    saveStep: vi.fn(),
+    listStepMembers: vi.fn(),
+    createStepMember: vi.fn(),
+  },
 }))
 
 vi.mock('@/services/files.service', () => ({
@@ -170,10 +174,19 @@ describe('iş emri adım sihirbazı', () => {
     )
   })
 
-  it('tamamlanan adımı geçmiş adımlar listesinde gösterir', () => {
+  it('şoför seçmeden sevkiyat adımı kaydedilir', async () => {
+    vi.mocked(workOrdersService.saveStep).mockResolvedValue(ORDER)
+    const user = userEvent.setup()
     renderWizard()
 
-    expect(screen.getByText('Geçmiş adımlar')).toBeInTheDocument()
-    expect(screen.getByText('120x80')).toBeInTheDocument()
+    await screen.findByRole('option', { name: 'Veli Şoför' })
+    await user.click(screen.getByRole('button', { name: 'Kaydet ve tamamla' }))
+
+    await waitFor(() =>
+      expect(workOrdersService.saveStep).toHaveBeenCalledWith('wo1', 'teslimat', {
+        driverId: null,
+        notes: null,
+      }),
+    )
   })
 })

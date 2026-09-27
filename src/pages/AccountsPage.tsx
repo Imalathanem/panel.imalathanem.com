@@ -28,7 +28,7 @@ import {
   ACCOUNT_TYPE_LABELS,
   accountTone,
   accountToneToChip,
-  formatMoneyTr,
+  formatAccountBalance,
 } from '@/lib/accounts'
 import { cn } from '@/lib/utils'
 import { accountsService } from '@/services/accounts.service'
@@ -220,7 +220,7 @@ function AccountRow({ item }: { item: AccountParty }) {
       </TableCell>
       <TableCell className="hidden md:table-cell">{item.city}</TableCell>
       <TableCell className="mono text-right">
-        {formatMoneyTr(item.balance)}
+        {formatAccountBalance(item)}
       </TableCell>
       <TableCell>
         <StatusChip tone={accountToneToChip(tone)}>

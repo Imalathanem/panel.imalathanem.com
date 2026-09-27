@@ -1,81 +1,221 @@
 import { useQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import type { ProcessStep } from '@/lib/process'
+import { cn } from '@/lib/utils'
 import { workOrdersService } from '@/services/work-orders.service'
+import { StepAddMemberDialog } from './StepAddMemberDialog'
 
-interface StepMemberSelectProps {
+interface StepMemberSelectBase {
   stepKey: ProcessStep
   id: string
   label: string
-  value: string
-  onChange: (memberId: string) => void
   disabled?: boolean
   error?: string
-  /** Kayıtlı kişi ekipten çıkmışsa isim yine de görünsün. */
+  addLabel: string
+}
+
+interface StepMemberSelectSingle extends StepMemberSelectBase {
+  multiple?: false
+  value: string
+  onChange: (memberId: string) => void
   fallbackName?: string
 }
 
+interface StepMemberSelectMulti extends StepMemberSelectBase {
+  multiple: true
+  value: string[]
+  onChange: (memberIds: string[]) => void
+  fallbackNames?: Record<string, string>
+}
+
+export type StepMemberSelectProps =
+  | StepMemberSelectSingle
+  | StepMemberSelectMulti
+
 /**
  * Adım ataması ekipten seçilir; rol sunucuda `:key`'den türediği için
- * bileşen yalnızca adım anahtarını bilir.
+ * bileşen yalnızca adım anahtarını bilir. Formdan yeni üye de açılabilir.
  */
-export function StepMemberSelect({
-  stepKey,
-  id,
-  label,
-  value,
-  onChange,
-  disabled,
-  error,
-  fallbackName,
-}: StepMemberSelectProps) {
+export function StepMemberSelect(props: StepMemberSelectProps) {
+  const { stepKey, id, label, disabled, error, addLabel } = props
+  const [adding, setAdding] = useState(false)
+
   const membersQuery = useQuery({
     queryKey: ['work-orders', 'step-members', stepKey],
     queryFn: () => workOrdersService.listStepMembers(stepKey),
   })
 
   const members = membersQuery.data ?? []
-  const missing = Boolean(
-    value && !members.some((member) => member.id === value),
+  const selectedIds = props.multiple ? props.value : props.value ? [props.value] : []
+
+  const missing = selectedIds.filter(
+    (memberId) => !members.some((member) => member.id === memberId),
   )
+
+  const fallbackOf = (memberId: string): string => {
+    if (props.multiple) return props.fallbackNames?.[memberId] || 'Ekipten çıkmış kişi'
+    return props.fallbackName || 'Ekipten çıkmış kişi'
+  }
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Select
-        id={id}
-        value={value}
-        disabled={disabled || membersQuery.isPending}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        <option value="">
-          {membersQuery.isPending ? 'Yükleniyor...' : 'Seçilmedi'}
-        </option>
-        {missing ? (
-          <option value={value}>{fallbackName || 'Ekipten çıkmış kişi'}</option>
-        ) : null}
-        {members.map((member) => (
-          <option key={member.id} value={member.id}>
-            {member.name}
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor={id}>{label}</Label>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={disabled}
+          onClick={() => setAdding(true)}
+        >
+          <Plus className="size-3.5" aria-hidden="true" />
+          {addLabel}
+        </Button>
+      </div>
+
+      {props.multiple ? (
+        <div
+          id={id}
+          role="group"
+          className="flex flex-col gap-1.5 rounded-md border border-input p-2"
+        >
+          {membersQuery.isPending ? (
+            <p className="text-sm text-muted-foreground">Yükleniyor...</p>
+          ) : null}
+          {missing.map((memberId) => (
+            <MemberCheck
+              key={memberId}
+              id={`${id}-${memberId}`}
+              name={fallbackOf(memberId)}
+              checked
+              disabled={disabled}
+              onToggle={() =>
+                props.onChange(props.value.filter((item) => item !== memberId))
+              }
+            />
+          ))}
+          {members.map((member) => {
+            const checked = props.value.includes(member.id)
+            return (
+              <MemberCheck
+                key={member.id}
+                id={`${id}-${member.id}`}
+                name={member.name}
+                checked={checked}
+                disabled={disabled || membersQuery.isPending}
+                onToggle={() =>
+                  props.onChange(
+                    checked
+                      ? props.value.filter((item) => item !== member.id)
+                      : [...props.value, member.id],
+                  )
+                }
+              />
+            )
+          })}
+          {!membersQuery.isPending &&
+          !membersQuery.isError &&
+          members.length === 0 &&
+          missing.length === 0 ? (
+            <p className="text-[0.8rem] text-muted-foreground">
+              Bu adıma atanabilecek ekip üyesi yok. Yukarıdan üye ekleyin.
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <Select
+          id={id}
+          value={props.value}
+          disabled={disabled || membersQuery.isPending}
+          onChange={(event) => props.onChange(event.target.value)}
+        >
+          <option value="">
+            {membersQuery.isPending ? 'Yükleniyor...' : 'Seçilmedi'}
           </option>
-        ))}
-      </Select>
+          {missing.map((memberId) => (
+            <option key={memberId} value={memberId}>
+              {fallbackOf(memberId)}
+            </option>
+          ))}
+          {members.map((member) => (
+            <option key={member.id} value={member.id}>
+              {member.name}
+            </option>
+          ))}
+        </Select>
+      )}
+
       {membersQuery.isError ? (
         <p className="text-[0.8rem] font-medium text-destructive">
           Ekip listesi alınamadı.
         </p>
       ) : null}
-      {!membersQuery.isPending &&
+      {!props.multiple &&
+      !membersQuery.isPending &&
       !membersQuery.isError &&
       members.length === 0 ? (
         <p className="text-[0.8rem] text-muted-foreground">
-          Bu adıma atanabilecek ekip üyesi yok. Ekip sayfasından üye ekleyin.
+          Bu adıma atanabilecek ekip üyesi yok. Yukarıdan üye ekleyin.
         </p>
       ) : null}
       {error ? (
         <p className="text-[0.8rem] font-medium text-destructive">{error}</p>
       ) : null}
+
+      <StepAddMemberDialog
+        open={adding}
+        onOpenChange={setAdding}
+        stepKey={stepKey}
+        title={addLabel}
+        onCreated={(member) => {
+          if (props.multiple) {
+            if (!props.value.includes(member.id)) {
+              props.onChange([...props.value, member.id])
+            }
+          } else {
+            props.onChange(member.id)
+          }
+        }}
+      />
     </div>
+  )
+}
+
+function MemberCheck({
+  id,
+  name,
+  checked,
+  disabled,
+  onToggle,
+}: {
+  id: string
+  name: string
+  checked: boolean
+  disabled?: boolean
+  onToggle: () => void
+}) {
+  return (
+    <label
+      htmlFor={id}
+      className={cn(
+        'flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm select-none',
+        checked ? 'bg-primary/5 font-semibold' : 'text-muted-foreground hover:bg-accent/40',
+        disabled ? 'cursor-not-allowed opacity-60' : null,
+      )}
+    >
+      <input
+        id={id}
+        type="checkbox"
+        className="size-4 accent-primary"
+        checked={checked}
+        disabled={disabled}
+        onChange={onToggle}
+      />
+      {name}
+    </label>
   )
 }

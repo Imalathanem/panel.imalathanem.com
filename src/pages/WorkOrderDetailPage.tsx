@@ -8,10 +8,12 @@ import { EntityAuditTrail } from '@/components/audit/EntityAuditTrail'
 import { FileAttachments } from '@/components/files/FileAttachments'
 import { PageHeader } from '@/components/PageHeader'
 import { AddNoteForm } from '@/components/work-orders/AddNoteForm'
-import { QuoteSection } from '@/components/work-orders/QuoteSection'
+import { QuoteManagement } from '@/components/work-orders/QuoteManagement'
 import { EditWorkOrderDialog } from '@/components/work-orders/EditWorkOrderDialog'
+import { WorkOrderAccountingPanel } from '@/components/work-orders/WorkOrderAccountingPanel'
 import { WorkOrderStepWizard } from '@/components/work-orders/WorkOrderStepWizard'
 import { ProcessRail } from '@/components/process/ProcessRail'
+import { ProcessTimeline } from '@/components/process/ProcessTimeline'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Meter } from '@/components/ui/meter'
@@ -138,19 +140,11 @@ function DetailBody({
     order.progress,
   )
 
-  // Devam eden adım sayfanın en üstünde durur: sıradaki iş için aşağı inilmez.
-  const pendingStep = order.steps.find((step) => step.status !== 'tamamlandi')
-  const processDone = hasSteps ? !pendingStep : order.status === 'tamamlandi'
-  // Sıra teklifteyse Teklifler bölümü sürecin hemen altına çıkar. Bölüm iki
-  // kez çizilmez: AddQuoteForm sabit id kullanıyor, kopyası DOM ile çakışır.
-  // Eski kayıtlarda adım yok; sıra teklifte mi sorusu duruma göre türetilir.
-  const quotePromoted = hasSteps
-    ? pendingStep?.key === 'teklif'
-    : !processDone && position.currentStep === 'teklif'
+  const processDone = hasSteps
+    ? !order.steps.some((step) => step.status !== 'tamamlandi')
+    : order.status === 'tamamlandi'
   // Süreç bittiğinde adımlar kapalı açılır; kullanıcı isterse geri açar.
   const [processOpen, setProcessOpen] = useState(!processDone)
-
-  const quotesSection = <QuoteSection order={order} canManage={canQuote} />
 
   const processBody = hasSteps ? (
     <WorkOrderStepWizard order={order} />
@@ -195,6 +189,11 @@ function DetailBody({
           Süreç adımı tanımlı değil.
         </p>
       )}
+      {!processDone && position.currentStep === 'teklif' ? (
+        <div className="mt-5 border-t border-border pt-5">
+          <QuoteManagement order={order} canManage={canQuote} />
+        </div>
+      ) : null}
     </section>
   )
 
@@ -302,7 +301,7 @@ function DetailBody({
         </div>
       )}
 
-      {quotePromoted ? quotesSection : null}
+      {hasSteps ? <ProcessTimeline order={order} /> : null}
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <section className="rounded-lg border border-border bg-card p-5">
@@ -375,7 +374,7 @@ function DetailBody({
         </section>
       </div>
 
-      {quotePromoted ? null : quotesSection}
+      <WorkOrderAccountingPanel customerId={order.customerId} />
 
       <FileAttachments
         ownerEntity="work_order"

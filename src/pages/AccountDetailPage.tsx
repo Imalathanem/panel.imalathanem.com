@@ -18,10 +18,11 @@ import { canManageAccounts, canManageTeam } from '@/lib/permissions'
 import {
   ACCOUNT_TONE_LABELS,
   ACCOUNT_TYPE_LABELS,
+  CURRENCY_LABELS,
   accountTone,
   accountToneToChip,
+  formatAccountBalance,
   formatDateTimeTr,
-  formatMoneyTr,
 } from '@/lib/accounts'
 import { cn } from '@/lib/utils'
 import { accountsService } from '@/services/accounts.service'
@@ -112,7 +113,7 @@ export function AccountDetailPage() {
       />
 
       <p className="mono text-3xl font-semibold tracking-tight">
-        {formatMoneyTr(item.balance)}
+        {formatAccountBalance(item)}
       </p>
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
@@ -122,6 +123,7 @@ export function AccountDetailPage() {
           </h2>
           <dl className="grid gap-3 sm:grid-cols-2">
             <Item label="Tip" value={ACCOUNT_TYPE_LABELS[item.type]} />
+            <Item label="Para birimi" value={CURRENCY_LABELS[item.currency]} />
             <Item label="Telefon" value={item.phone} mono />
             <Item label="Şehir" value={item.city} />
             <Item label="VKN / TC kimlik no" value={item.taxNumber} mono />
@@ -177,6 +179,7 @@ export function AccountDetailPage() {
         open={txnOpen}
         onOpenChange={setTxnOpen}
         accountId={item.id}
+        currency={item.currency}
       />
     </div>
   )

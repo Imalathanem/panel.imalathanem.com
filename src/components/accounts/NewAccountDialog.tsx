@@ -15,14 +15,14 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
-import { ACCOUNT_TYPE_LABELS } from '@/lib/accounts'
+import { ACCOUNT_TYPE_LABELS, CURRENCY_LABELS } from '@/lib/accounts'
 import {
   createAccountSchema,
   type CreateAccountFormValues,
 } from '@/schemas/account.schema'
 import { accountsService } from '@/services/accounts.service'
 import type { AccountParty } from '@/types/account.types'
-import { ACCOUNT_TYPES } from '@/types/account.types'
+import { ACCOUNT_TYPES, CURRENCIES } from '@/types/account.types'
 
 interface NewAccountDialogProps {
   open: boolean
@@ -46,6 +46,7 @@ export function NewAccountDialog({
     defaultValues: {
       name: '',
       type: 'musteri',
+      currency: 'TRY',
       phone: '',
       city: '',
       address: '',
@@ -63,11 +64,13 @@ export function NewAccountDialog({
         code: 'CR-••••',
         name: payload.name,
         type: payload.type,
+        currency: payload.currency ?? 'TRY',
         phone: payload.phone ?? '',
         city: payload.city ?? '',
         address: payload.address ?? '',
         taxNumber: payload.taxNumber ?? '',
         balance: 0,
+        currency: 'TRY',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         note: payload.note ?? null,
@@ -138,6 +141,26 @@ export function NewAccountDialog({
                 {ACCOUNT_TYPES.map((type) => (
                   <option key={type} value={type}>
                     {ACCOUNT_TYPE_LABELS[type]}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+        />
+        <Controller
+          name="currency"
+          control={control}
+          render={({ field }) => (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="acc-currency">Para birimi</Label>
+              <Select
+                id="acc-currency"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+              >
+                {CURRENCIES.map((currency) => (
+                  <option key={currency} value={currency}>
+                    {CURRENCY_LABELS[currency]}
                   </option>
                 ))}
               </Select>

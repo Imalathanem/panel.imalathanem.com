@@ -27,3 +27,8 @@ export const createMemberSchema = z.object({
 })
 
 export type CreateMemberFormValues = z.infer<typeof createMemberSchema>
+
+/** Adım formundan üye: rol sunucuda :key'den türer. */
+export const createStepMemberSchema = createMemberSchema.omit({ role: true })
+
+export type CreateStepMemberFormValues = z.infer<typeof createStepMemberSchema>

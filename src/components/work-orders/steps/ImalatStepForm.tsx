@@ -7,11 +7,11 @@ import {
   type ImalatStepFormValues,
 } from '@/schemas/work-order-step.schema'
 import type { StepFormProps } from './step-form.types'
-import { stepText } from './step-data'
+import { stepAssigneeIds, stepAssigneeNames, stepText } from './step-data'
 import { StepMemberSelect } from './StepMemberSelect'
 
 /**
- * Üretim adımı iki şey sorar: işi yapacak usta ve üretim süreci notu.
+ * Üretim adımı: birden fazla usta (zorunlu değil) ve üretim süreci notu.
  * Ürün, miktar, birim ve termin iş emri düzenleme formunda girilir.
  */
 export function ImalatStepForm({
@@ -28,7 +28,7 @@ export function ImalatStepForm({
   } = useForm<ImalatStepFormValues>({
     resolver: zodResolver(imalatStepSchema),
     defaultValues: {
-      assigneeId: stepText(step.data?.assigneeId),
+      assigneeIds: stepAssigneeIds(step.data),
       notes: stepText(step.data?.notes),
     },
   })
@@ -42,27 +42,29 @@ export function ImalatStepForm({
       className="space-y-4"
       onSubmit={handleSubmit((values) =>
         onSave({
-          assigneeId: values.assigneeId,
+          assigneeIds: values.assigneeIds,
           notes: values.notes || null,
         }),
       )}
     >
       <Controller
-        name="assigneeId"
+        name="assigneeIds"
         control={control}
         render={({ field }) => (
           <StepMemberSelect
+            multiple
             stepKey="imalat"
             id="step-imalat-assignee"
-            label="Usta"
-            value={field.value ?? ''}
-            onChange={(memberId) => {
+            label="Ustalar"
+            addLabel="Usta ekle"
+            value={field.value}
+            onChange={(memberIds) => {
               onDirtyChange(true)
-              field.onChange(memberId)
+              field.onChange(memberIds)
             }}
             disabled={readOnly}
-            error={errors.assigneeId?.message}
-            fallbackName={stepText(step.data?.assigneeName)}
+            error={errors.assigneeIds?.message}
+            fallbackNames={stepAssigneeNames(step.data)}
           />
         )}
       />

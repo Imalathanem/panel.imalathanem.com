@@ -56,17 +56,18 @@ export function CustomerPicker({
 
   useOnClickOutside(containerRef, close, open)
 
+  // Zarf onbellekte kalir; bilesene yalnizca items verilir. Dizi yazmak,
+  // ayni oneke iyimser ekleme gelirse "items is not iterable" uretir.
   const listQuery = useQuery({
     queryKey: ['accounts', 'picker', debouncedSearch],
-    queryFn: async () => {
-      const page = await accountsService.list({
+    queryFn: () =>
+      accountsService.list({
         search: debouncedSearch || undefined,
         type: 'musteri',
         sort: 'ad',
         limit: 8,
-      })
-      return page.items
-    },
+      }),
+    select: (page) => page.items,
     enabled: open && !creating,
   })
 

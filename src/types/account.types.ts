@@ -4,9 +4,20 @@ export type AccountType = (typeof ACCOUNT_TYPES)[number]
 
 export type AccountTone = 'alacakli' | 'borclu' | 'dengede'
 
+export const CURRENCIES = ['TRY', 'USD', 'EUR', 'GBP'] as const
+
+export type Currency = (typeof CURRENCIES)[number]
+
+export const DEFAULT_CURRENCY: Currency = 'TRY'
+
+/** Form / API ile girilebilen hareket tipleri. */
 export const TRANSACTION_TYPES = ['tahsilat', 'odeme', 'fatura'] as const
 
-export type TransactionType = (typeof TRANSACTION_TYPES)[number]
+export type ManualTransactionType = (typeof TRANSACTION_TYPES)[number]
+
+export type TransactionType = ManualTransactionType | 'iptal'
+
+export type CurrencyTotals = Partial<Record<Currency, number>>
 
 export interface AccountTransaction {
   id: string
@@ -22,6 +33,7 @@ export interface AccountParty {
   code: string
   name: string
   type: AccountType
+  currency: Currency
   phone: string
   city: string
   address: string
@@ -36,8 +48,8 @@ export interface AccountParty {
 
 export interface AccountStats {
   total: number
-  receivable: number
-  payable: number
+  receivableByCurrency: CurrencyTotals
+  payableByCurrency: CurrencyTotals
 }
 
 export type AccountSort = 'ad' | 'bakiye' | 'yeni'
@@ -55,6 +67,7 @@ export interface AccountListParams {
 export interface CreateAccountInput {
   name: string
   type: AccountType
+  currency?: Currency
   phone?: string
   city?: string
   address?: string
@@ -63,7 +76,7 @@ export interface CreateAccountInput {
 }
 
 export interface AddTransactionInput {
-  type: TransactionType
+  type: ManualTransactionType
   amount: number
   note?: string | null
 }
@@ -71,6 +84,7 @@ export interface AddTransactionInput {
 export interface UpdateAccountInput {
   name?: string
   type?: AccountType
+  currency?: Currency
   phone?: string
   city?: string
   address?: string

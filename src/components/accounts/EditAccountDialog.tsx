@@ -8,14 +8,14 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
-import { ACCOUNT_TYPE_LABELS } from '@/lib/accounts'
+import { ACCOUNT_TYPE_LABELS, CURRENCY_LABELS } from '@/lib/accounts'
 import {
   updateAccountSchema,
   type UpdateAccountFormValues,
 } from '@/schemas/account.schema'
 import { accountsService } from '@/services/accounts.service'
 import type { AccountParty } from '@/types/account.types'
-import { ACCOUNT_TYPES } from '@/types/account.types'
+import { ACCOUNT_TYPES, CURRENCIES } from '@/types/account.types'
 
 interface EditAccountDialogProps {
   open: boolean
@@ -39,6 +39,7 @@ export function EditAccountDialog({
     defaultValues: {
       name: account.name,
       type: account.type,
+      currency: account.currency,
       phone: account.phone,
       city: account.city,
       address: account.address,
@@ -98,6 +99,32 @@ export function EditAccountDialog({
                   </option>
                 ))}
               </Select>
+            </div>
+          )}
+        />
+        <Controller
+          name="currency"
+          control={control}
+          render={({ field }) => (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="edit-acc-currency">Para birimi</Label>
+              <Select
+                id="edit-acc-currency"
+                value={field.value}
+                disabled={account.balance !== 0}
+                onChange={(event) => field.onChange(event.target.value)}
+              >
+                {CURRENCIES.map((currency) => (
+                  <option key={currency} value={currency}>
+                    {CURRENCY_LABELS[currency]}
+                  </option>
+                ))}
+              </Select>
+              {account.balance !== 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Bakiye sıfır değilken para birimi değiştirilemez.
+                </p>
+              ) : null}
             </div>
           )}
         />

@@ -129,7 +129,9 @@ export function SettingsPage() {
         <CardHeader>
           <CardTitle>İmalat süreci</CardTitle>
           <CardDescription>
-            Adımları değiştirmek rollerin görünürlüğünü etkiler.
+            Adımları sürükleyerek sıralayın. Sıra ve seçim, yeni açılan iş
+            emirlerinde kullanılır; açık iş emirleri etkilenmez. Adımları
+            değiştirmek rollerin görünürlüğünü de etkiler.
           </CardDescription>
         </CardHeader>
         <CardContent>

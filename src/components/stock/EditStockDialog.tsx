@@ -7,12 +7,14 @@ import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { UnitPicker } from '@/components/stock/UnitPicker'
+import { UnitPricePicker } from '@/components/stock/UnitPricePicker'
+import { syncUnitPricesForUnits } from '@/lib/stock'
 import {
   updateStockSchema,
   type UpdateStockFormValues,
 } from '@/schemas/stock.schema'
 import { stockService } from '@/services/stock.service'
-import type { StockItem } from '@/types/stock.types'
+import type { StockItem, StockUnit } from '@/types/stock.types'
 
 interface EditStockDialogProps {
   open: boolean
@@ -31,6 +33,7 @@ export function EditStockDialog({
     control,
     handleSubmit,
     setValue,
+    getValues,
     formState: { errors },
   } = useForm<UpdateStockFormValues>({
     resolver: zodResolver(updateStockSchema),
@@ -42,13 +45,22 @@ export function EditStockDialog({
       minLevel: item.minLevel,
       location: item.location,
       note: item.note ?? '',
+      unitPrices: item.unitPrices ?? {},
     },
   })
 
-  // watch() yerine useWatch: watch'in dondurdugu fonksiyon memoize edilemedigi
-  // icin React Compiler bilesenin tamamini optimizasyon disi birakiyor.
   const units = useWatch({ control, name: 'units' })
   const unit = useWatch({ control, name: 'unit' })
+  const unitPrices = useWatch({ control, name: 'unitPrices' }) ?? {}
+
+  const syncUnits = (nextUnits: StockUnit[]) => {
+    setValue('units', nextUnits, { shouldValidate: true })
+    setValue(
+      'unitPrices',
+      syncUnitPricesForUnits(nextUnits, getValues('unitPrices')),
+      { shouldValidate: true },
+    )
+  }
 
   const updateMutation = useMutation({
     mutationFn: (values: UpdateStockFormValues) =>
@@ -60,6 +72,7 @@ export function EditStockDialog({
         minLevel: values.minLevel,
         location: values.location,
         note: values.note || null,
+        unitPrices: values.unitPrices,
       }),
     onSuccess: (updated) => {
       queryClient.setQueryData(['stock', 'detail', item.id], updated)
@@ -68,6 +81,10 @@ export function EditStockDialog({
       onOpenChange(false)
     },
   })
+
+  const unitPriceErrors = errors.unitPrices as
+    | Partial<Record<StockUnit, { message?: string }>>
+    | undefined
 
   return (
     <Dialog
@@ -111,15 +128,35 @@ export function EditStockDialog({
           idPrefix="edit-stock"
           units={units}
           unit={unit}
-          onUnitsChange={(units) =>
-            setValue('units', units, { shouldValidate: true })
-          }
+          onUnitsChange={syncUnits}
           onUnitChange={(unit) =>
             setValue('unit', unit, { shouldValidate: true })
           }
           unitsError={errors.units?.message}
           unitError={errors.unit?.message}
         />
+
+        <Controller
+          name="unitPrices"
+          control={control}
+          render={({ field }) => (
+            <UnitPricePicker
+              idPrefix="edit-stock"
+              units={units}
+              unitPrices={unitPrices}
+              errors={Object.fromEntries(
+                units.map((item) => [
+                  item,
+                  unitPriceErrors?.[item]?.message,
+                ]),
+              )}
+              onUnitPriceChange={(unit, value) => {
+                field.onChange({ ...field.value, [unit]: value })
+              }}
+            />
+          )}
+        />
+
         <div className="grid gap-4 sm:grid-cols-2">
           <Controller
             name="minLevel"

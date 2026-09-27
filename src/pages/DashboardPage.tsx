@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { formatMoneyTr } from '@/lib/accounts'
+import { formatNetBalances } from '@/lib/accounts'
 import { useAuth } from '@/hooks/useAuth'
 import { canCreateWorkOrder } from '@/lib/permissions'
 import {
@@ -118,9 +118,9 @@ export function DashboardPage() {
           />
           <StatTile
             label="Net alacak"
-            value={formatMoneyTr(
-              summaryQuery.data.customers.receivable -
-                summaryQuery.data.customers.payable,
+            value={formatNetBalances(
+              summaryQuery.data.customers.receivableByCurrency,
+              summaryQuery.data.customers.payableByCurrency,
             )}
             icon={Wallet}
           />
