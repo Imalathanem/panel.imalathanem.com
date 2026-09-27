@@ -10,7 +10,8 @@ export const createAccountSchema = z.object({
   type: z.enum(ACCOUNT_TYPES, {
     errorMap: () => ({ message: 'Tip seçin' }),
   }),
-  currency: z.enum(CURRENCIES).default('TRY'),
+  // Varsayilan TRY formun defaultValues'unda; .default() input/output tipini ayirip resolver'i bozar.
+  currency: z.enum(CURRENCIES),
   phone: z.string().trim().max(30, 'Telefon en fazla 30 karakter').optional(),
   city: z.string().trim().max(100, 'Şehir en fazla 100 karakter').optional(),
   address: z.string().trim().max(300, 'Adres en fazla 300 karakter').optional(),

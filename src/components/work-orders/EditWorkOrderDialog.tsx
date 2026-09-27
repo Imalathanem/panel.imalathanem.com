@@ -167,6 +167,7 @@ export function EditWorkOrderDialog({
                       id: field.value,
                       name: getValues('productName'),
                       units: productUnits ?? [],
+                      unitPrices: {},
                     }
                   : null
               }

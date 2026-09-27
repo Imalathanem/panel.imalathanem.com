@@ -2,7 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { StepMemberSelect } from '@/components/work-orders/steps/StepMemberSelect'
+import {
+  StepMemberSelect,
+  type StepMemberSelectProps,
+} from '@/components/work-orders/steps/StepMemberSelect'
 import { workOrdersService } from '@/services/work-orders.service'
 
 vi.mock('@/services/work-orders.service', () => ({
@@ -17,24 +20,24 @@ vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ profile: { user: { role: auth.role } } }),
 }))
 
-function renderSelect(
-  props: Partial<Parameters<typeof StepMemberSelect>[0]> = {},
-) {
+function renderSelect(props: Record<string, unknown> = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
+  // Tekli/coklu ayrik birlesim: testler ikisini de ayni yardimciyla kurar.
+  const merged = {
+    stepKey: 'imalat',
+    id: 'step-imalat-assignee',
+    label: 'Usta',
+    addLabel: 'Usta ekle',
+    value: '',
+    onChange: () => {},
+    ...props,
+  } as StepMemberSelectProps
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <StepMemberSelect
-        stepKey="imalat"
-        id="step-imalat-assignee"
-        label="Usta"
-        addLabel="Usta ekle"
-        value=""
-        onChange={() => {}}
-        {...props}
-      />
+      <StepMemberSelect {...merged} />
     </QueryClientProvider>,
   )
 }
@@ -146,7 +149,9 @@ describe('adım ekip seçici', () => {
       role: 'usta',
     })
 
-    const onParentSubmit = vi.fn((event: SubmitEvent) => event.preventDefault())
+    const onParentSubmit = vi.fn((event: { preventDefault: () => void }) =>
+      event.preventDefault(),
+    )
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })

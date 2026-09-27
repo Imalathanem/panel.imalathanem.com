@@ -70,7 +70,6 @@ export function NewAccountDialog({
         address: payload.address ?? '',
         taxNumber: payload.taxNumber ?? '',
         balance: 0,
-        currency: 'TRY',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         note: payload.note ?? null,

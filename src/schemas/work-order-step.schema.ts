@@ -6,16 +6,26 @@ const olcuLineSchema = z
     productId: z.string(),
     productName: z.string().trim().min(1, 'Ürün seçin'),
     productUnits: z.array(z.enum(STOCK_UNITS)).min(1),
-    productUnitPrices: z.record(z.coerce.number().min(0)).optional().default({}),
+    productUnitPrices: z.record(z.coerce.number().min(0)),
     unit: z.enum(STOCK_UNITS),
     width: z.union([z.coerce.number().min(0), z.literal('')]),
     length: z.union([z.coerce.number().min(0), z.literal('')]),
     quantity: z.union([z.coerce.number().min(0), z.literal('')]),
-    unitPrice: z.coerce
-      .number({ invalid_type_error: 'Birim fiyat girin' })
-      .min(0, 'Birim fiyat negatif olamaz'),
+    // Diger olcu alanlari gibi bos ('') tutulur; zorunluluk asagida.
+    unitPrice: z.union([
+      z.coerce.number().min(0, 'Birim fiyat negatif olamaz'),
+      z.literal(''),
+    ]),
   })
   .superRefine((line, ctx) => {
+    if (line.unitPrice === '') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Birim fiyat girin',
+        path: ['unitPrice'],
+      })
+    }
+
     if (line.unit === 'metrekare') {
       if (line.width === '' || line.width <= 0) {
         ctx.addIssue({

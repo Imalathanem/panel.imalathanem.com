@@ -236,6 +236,7 @@ function InlineCustomerForm({
     defaultValues: {
       name: initialName.trim(),
       type: 'musteri',
+      currency: 'TRY',
       note: '',
     },
   })

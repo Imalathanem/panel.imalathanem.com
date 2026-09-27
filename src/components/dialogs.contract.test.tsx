@@ -39,6 +39,7 @@ const STOCK_ITEM = {
   createdAt: '',
   updatedAt: '',
   note: null,
+  unitPrices: {},
   movements: [],
 }
 
@@ -114,6 +115,7 @@ describe('oluşturma diyaloglarının gövde sözleşmesi', () => {
       createdAt: '',
       updatedAt: '',
       note: null,
+      unitPrices: {},
       movements: [],
     })
 
@@ -136,6 +138,7 @@ describe('oluşturma diyaloglarının gövde sözleşmesi', () => {
         'quantity',
         'sku',
         'unit',
+        'unitPrices',
         'units',
       ].sort(),
     )
@@ -156,7 +159,16 @@ describe('oluşturma diyaloglarının gövde sözleşmesi', () => {
 
     const payload = vi.mocked(accountsService.create).mock.calls[0]?.[0]
     expect(Object.keys(payload ?? {}).sort()).toEqual(
-      ['address', 'city', 'name', 'note', 'phone', 'taxNumber', 'type'].sort(),
+      [
+        'address',
+        'city',
+        'currency',
+        'name',
+        'note',
+        'phone',
+        'taxNumber',
+        'type',
+      ].sort(),
     )
   })
 

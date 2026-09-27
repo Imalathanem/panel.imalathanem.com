@@ -56,7 +56,7 @@ const ORDER: WorkOrder = {
       key: 'olcu',
       order: 0,
       status: 'tamamlandi',
-      data: { measuredAt: null, dimensions: '120x80', notes: null },
+      data: { measuredAt: null, dimensions: '120x80', notes: 'Duvar egri' },
       savedAt: '2026-03-01T10:00:00.000Z',
       savedBy: 'Burak',
     },
@@ -109,7 +109,9 @@ describe('iş emri adım sihirbazı', () => {
 
     await user.click(screen.getByRole('button', { name: /Geri/ }))
 
-    expect(screen.getByLabelText('Ölçüler')).toHaveValue('120x80')
+    expect(screen.getByLabelText('Not (opsiyonel)')).toHaveValue('Duvar egri')
+    // Satir oncesi eski kayit ozet olarak korunur.
+    expect(screen.getByText(/Eski kayıt özeti: 120x80/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /İleri/ })).toBeEnabled()
   })
 
@@ -118,7 +120,7 @@ describe('iş emri adım sihirbazı', () => {
     renderWizard()
 
     await user.click(screen.getByRole('button', { name: /Geri/ }))
-    await user.type(screen.getByLabelText('Ölçüler'), ' revize')
+    await user.type(screen.getByLabelText('Not (opsiyonel)'), ' revize')
 
     await waitFor(() =>
       expect(screen.getByRole('button', { name: /İleri/ })).toBeDisabled(),
