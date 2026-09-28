@@ -97,7 +97,7 @@ export function SecurityPage() {
               <ul className="divide-y divide-border">
                 {sessions.map((session) => {
                   const name = describeDevice(session.userAgent)
-                  const isMobile = /iPhone|iPad|Android|İmalathanem Mobil/.test(session.userAgent)
+                  const isMobile = /iPhone|iPad|Android|malathanem Mobil/.test(session.userAgent)
                   const Icon = isMobile ? Smartphone : Monitor
 
                   return (

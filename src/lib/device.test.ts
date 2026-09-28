@@ -23,8 +23,9 @@ describe('cihaz adi', () => {
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Gecko/20100101 Firefox/130.0',
       'Firefox · Mac',
     ],
-    ['İmalathanem Mobil (iPhone 15 · iOS 18.1)', 'İmalathanem Mobil · iPhone 15'],
-    ['İmalathanem Mobil (Pixel 8 · Android 15)', 'İmalathanem Mobil · Pixel 8'],
+    // HTTP başlığı ASCII olmak zorunda: uygulama bu biçimi gönderir.
+    ['Imalathanem Mobil (iPhone 15; iOS 18.1)', 'İmalathanem Mobil · iPhone 15'],
+    ['Imalathanem Mobil (Pixel 8; Android 15)', 'İmalathanem Mobil · Pixel 8'],
     ['okhttp/4.12.0', 'Bilinmeyen cihaz'],
     ['', 'Bilinmeyen cihaz'],
   ])('%s', (userAgent, expected) => {
