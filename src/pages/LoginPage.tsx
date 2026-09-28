@@ -86,6 +86,15 @@ export function LoginPage() {
           )}
         />
 
+        <div className="-mt-1 text-right">
+          <Link
+            to="/sifremi-unuttum"
+            className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+          >
+            Şifremi unuttum
+          </Link>
+        </div>
+
         <FormError error={loginMutation.error} />
 
         <Button

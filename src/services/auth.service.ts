@@ -41,6 +41,15 @@ export const authService = {
     clearAuthSession()
   },
 
+  /** Yanıt her zaman aynı; e-postanın kayıtlı olup olmadığı anlaşılmaz. */
+  async forgotPassword(email: string): Promise<void> {
+    await apiClient.post('/auth/forgot-password', { email })
+  },
+
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    await apiClient.post('/auth/reset-password', { token, newPassword })
+  },
+
   /** Yanlış mevcut şifrede sunucu 400 döner (oturum yenilemesi tetiklenmez). */
   async changePassword(payload: {
     currentPassword: string

@@ -95,7 +95,13 @@ export function refreshAccessToken(): Promise<string> {
   return refreshPromise
 }
 
-const AUTH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh']
+const AUTH_PATHS = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/refresh',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+]
 
 apiClient.interceptors.response.use(
   (response) => response,

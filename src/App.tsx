@@ -2,8 +2,10 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/layout/AppShell'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { RegisterPage } from '@/pages/RegisterPage'
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
 import {
   GuestRoute,
   OwnerRoute,
@@ -80,7 +82,10 @@ function App() {
         <Route element={<GuestRoute />}>
           <Route path="/giris" element={<LoginPage />} />
           <Route path="/kayit" element={<RegisterPage />} />
+          <Route path="/sifremi-unuttum" element={<ForgotPasswordPage />} />
         </Route>
+        {/* Oturum açıkken de açılabilir: bağlantı e-postadan gelir. */}
+        <Route path="/sifre-sifirla" element={<ResetPasswordPage />} />
 
         <Route element={<ProtectedRoute />}>
           <Route path="/onboarding" element={<OnboardingPage />} />
