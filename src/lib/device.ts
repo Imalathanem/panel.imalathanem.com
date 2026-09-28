@@ -25,6 +25,10 @@ function match(userAgent: string, rules: Array<[RegExp, string]>): string | null
 }
 
 export function describeDevice(userAgent: string): string {
+  // Mobil uygulama kendini "İmalathanem Mobil (<model> · <sistem>)" diye tanıtır.
+  const mobile = /^İmalathanem Mobil \(([^·)]+?)\s*·/.exec(userAgent)
+  if (mobile) return `İmalathanem Mobil · ${mobile[1]}`
+
   const browser = match(userAgent, BROWSERS)
   const system = match(userAgent, SYSTEMS)
 
