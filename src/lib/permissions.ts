@@ -46,6 +46,7 @@ export function canViewReports(role: UserRole | undefined): boolean {
   return role === 'owner' || role === 'teklif'
 }
 
+/** Cari bakiye ve hareketleri görme/yönetme; sunucu /customers için aynı kuralı uygular. */
 export function canManageAccounts(role: UserRole | undefined): boolean {
   return role === 'owner' || role === 'teklif'
 }

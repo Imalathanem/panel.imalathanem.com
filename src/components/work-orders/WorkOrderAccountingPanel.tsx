@@ -32,11 +32,16 @@ export function WorkOrderAccountingPanel({
   const [txnOpen, setTxnOpen] = useState(false)
   const canManage = canManageAccounts(profile?.user.role)
 
+  // Cari bakiyesi saha ekibine (usta, sofor) kapali; sunucu da 403 doner.
   const detailQuery = useQuery({
     queryKey: ['accounts', 'detail', customerId],
     queryFn: () => accountsService.getById(customerId!),
-    enabled: Boolean(customerId),
+    enabled: Boolean(customerId) && canManage,
   })
+
+  if (!canManage) {
+    return null
+  }
 
   if (!customerId) {
     return (

@@ -90,11 +90,11 @@ function App() {
             <Route path="/is-emirleri/:id" element={<WorkOrderDetailPage />} />
             <Route path="/stok" element={<StockPage />} />
             <Route path="/stok/:id" element={<StockDetailPage />} />
-            <Route path="/cari" element={<AccountsPage />} />
-            <Route path="/cari/:id" element={<AccountDetailPage />} />
             <Route path="/guvenlik" element={<SecurityPage />} />
             <Route element={<RoleRoute roles={['owner', 'teklif']} />}>
               <Route path="/rapor" element={<ReportsPage />} />
+              <Route path="/cari" element={<AccountsPage />} />
+              <Route path="/cari/:id" element={<AccountDetailPage />} />
             </Route>
             <Route element={<OwnerRoute />}>
               <Route path="/denetim" element={<AuditPage />} />

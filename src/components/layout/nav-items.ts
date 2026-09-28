@@ -25,7 +25,7 @@ export const NAV_ITEMS: NavItem[] = [
   // filtresiyle ("Üretimde" / "Sevkiyatta") yönetilir.
   { to: '/is-emirleri', label: 'İş emirleri', icon: ClipboardList },
   { to: '/stok', label: 'Stok', icon: Package },
-  { to: '/cari', label: 'Cari', icon: Wallet },
+  { to: '/cari', label: 'Cari', icon: Wallet, roles: ['owner', 'teklif'] },
   {
     to: '/rapor',
     label: 'Rapor',
