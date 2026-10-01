@@ -35,6 +35,9 @@ const DashboardPage = lazy(() =>
 const OnboardingPage = lazy(() =>
   import('@/pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })),
 )
+const QuotePrintPage = lazy(() =>
+  import('@/pages/QuotePrintPage').then((m) => ({ default: m.QuotePrintPage })),
+)
 const ReportsPage = lazy(() =>
   import('@/pages/ReportsPage').then((m) => ({ default: m.ReportsPage })),
 )
@@ -89,6 +92,13 @@ function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route path="/onboarding" element={<OnboardingPage />} />
+          {/* Teklif çıktısı panel kabuğu olmadan açılır (yazdırma/PDF). */}
+          <Route element={<RoleRoute roles={['owner', 'teklif']} />}>
+            <Route
+              path="/is-emirleri/:id/teklif/:quoteId"
+              element={<QuotePrintPage />}
+            />
+          </Route>
           <Route element={<AppShell />}>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/is-emirleri" element={<WorkOrdersPage />} />

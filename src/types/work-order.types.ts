@@ -1,4 +1,5 @@
 import type { ProcessStep, UserRole } from '@/lib/process'
+import type { StockUnit } from '@/types/stock.types'
 
 export const WORK_ORDER_STATUSES = [
   'bekliyor',
@@ -9,23 +10,50 @@ export const WORK_ORDER_STATUSES = [
 
 export type WorkOrderStatus = (typeof WORK_ORDER_STATUSES)[number]
 
-export const WORK_ORDER_UNITS = ['adet', 'kg', 'metre', 'metrekare', 'takim'] as const
+export const WORK_ORDER_UNITS = [
+  'adet',
+  'kg',
+  'metre',
+  'metrekare',
+  'takim',
+] as const
 
 export type WorkOrderUnit = (typeof WORK_ORDER_UNITS)[number]
 
-export const QUOTE_STATUSES = [
-  'beklemede',
-  'onaylandi',
-  'reddedildi',
-] as const
+export const QUOTE_STATUSES = ['beklemede', 'onaylandi', 'reddedildi'] as const
 
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number]
+
+/** Teklifte seçilebilen KDV oranları; 0 = KDV eklenmez. */
+export const QUOTE_VAT_RATES = [0, 1, 10, 20] as const
+
+export type QuoteVatRate = (typeof QUOTE_VAT_RATES)[number]
+
+/** Ölçü satırıyla aynı biçim; ölçüde fiyat opsiyonel, teklifte dolu. */
+export interface MeasuredLine {
+  productId: string | null
+  productName: string
+  unit: StockUnit
+  width: number | null
+  length: number | null
+  quantity: number | null
+  unitPrice: number | null
+  lineTotal: number
+}
 
 export interface WorkOrderQuote {
   id: string
   /** İş emri içinde sıralı teklif numarası. */
   no: number
   title: string
+  /** Eski tekliflerde boş: tek tutarlı teklif. */
+  lines: MeasuredLine[]
+  /** KDV hariç kalem toplamı (ya da girilen tutar). */
+  subtotal: number
+  discount: number
+  vatRate: QuoteVatRate
+  vatAmount: number
+  /** Müşterinin ödeyeceği tutar: ara toplam − iskonto + KDV. */
   amount: number
   validUntil: string | null
   note: string | null
@@ -101,9 +129,15 @@ export interface WorkOrder {
   activity: WorkOrderActivity[]
 }
 
+export type QuoteLineInput = Omit<MeasuredLine, 'lineTotal'>
+
 export interface CreateQuoteInput {
   title?: string
-  amount: number
+  /** Kalemli teklif; yoksa `amount` KDV hariç ara toplamdır. */
+  lines?: QuoteLineInput[]
+  amount?: number
+  discount?: number
+  vatRate?: QuoteVatRate
   validUntil?: string | null
   note?: string | null
 }

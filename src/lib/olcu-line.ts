@@ -46,13 +46,19 @@ export function olcuLineMeasure(
 }
 
 export function olcuLineTotal(
-  line: Pick<OlcuLineFormItem, 'unit' | 'width' | 'length' | 'quantity' | 'unitPrice'>,
+  line: Pick<
+    OlcuLineFormItem,
+    'unit' | 'width' | 'length' | 'quantity' | 'unitPrice'
+  >,
 ): number {
   return roundMoney(olcuLineMeasure(line) * Number(line.unitPrice || 0))
 }
 
 export function sumOlcuLineTotals(
-  lines: Pick<OlcuLineFormItem, 'unit' | 'width' | 'length' | 'quantity' | 'unitPrice'>[],
+  lines: Pick<
+    OlcuLineFormItem,
+    'unit' | 'width' | 'length' | 'quantity' | 'unitPrice'
+  >[],
 ): number {
   return roundMoney(lines.reduce((sum, line) => sum + olcuLineTotal(line), 0))
 }
@@ -94,36 +100,41 @@ export function olcuQuantityLabel(unit: StockUnit): string {
   return `Miktar (${olcuMeasureLabel(unit)})`
 }
 
-export function formatOlcuMeasureTr(
-  measure: number,
-  unit: StockUnit,
-): string {
+export function formatOlcuMeasureTr(measure: number, unit: StockUnit): string {
   if (measure <= 0) return '—'
   return `${new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 3 }).format(measure)} ${olcuMeasureLabel(unit)}`
+}
+
+/** Kaydedilmiş satırı (ölçü adımı ya da teklif kalemi) form satırına çevirir. */
+export function toOlcuFormLine(raw: unknown): OlcuLineFormItem {
+  const line = (raw ?? {}) as Record<string, unknown>
+  const unit = (typeof line.unit === 'string' ? line.unit : 'adet') as StockUnit
+  return {
+    productId: typeof line.productId === 'string' ? line.productId : '',
+    productName: typeof line.productName === 'string' ? line.productName : '',
+    productUnits: [unit],
+    productUnitPrices: {},
+    unit,
+    width: typeof line.width === 'number' ? line.width : '',
+    length: typeof line.length === 'number' ? line.length : '',
+    quantity: typeof line.quantity === 'number' ? line.quantity : '',
+    unitPrice: typeof line.unitPrice === 'number' ? line.unitPrice : '',
+  }
+}
+
+/** Ölçü adımında kayıtlı satırlar; yoksa boş dizi. */
+export function savedOlcuLines(
+  data: Record<string, unknown> | null | undefined,
+): OlcuLineFormItem[] {
+  if (!data || !Array.isArray(data.lines)) return []
+  return data.lines.map(toOlcuFormLine)
 }
 
 export function parseOlcuLinesFromStep(
   data: Record<string, unknown> | null | undefined,
 ): OlcuLineFormItem[] {
-  if (!data || !Array.isArray(data.lines) || data.lines.length === 0) {
-    return [emptyOlcuLine()]
-  }
-
-  return data.lines.map((raw) => {
-    const line = raw as Record<string, unknown>
-    const unit = (typeof line.unit === 'string' ? line.unit : 'adet') as StockUnit
-    return {
-      productId: typeof line.productId === 'string' ? line.productId : '',
-      productName: typeof line.productName === 'string' ? line.productName : '',
-      productUnits: [unit],
-      productUnitPrices: {},
-      unit,
-      width: typeof line.width === 'number' ? line.width : '',
-      length: typeof line.length === 'number' ? line.length : '',
-      quantity: typeof line.quantity === 'number' ? line.quantity : '',
-      unitPrice: typeof line.unitPrice === 'number' ? line.unitPrice : '',
-    }
-  })
+  const lines = savedOlcuLines(data)
+  return lines.length > 0 ? lines : [emptyOlcuLine()]
 }
 
 export function serializeOlcuLine(line: OlcuLineFormItem) {
@@ -140,6 +151,7 @@ export function serializeOlcuLine(line: OlcuLineFormItem) {
       line.unit === 'metrekare' || line.unit === 'metre'
         ? null
         : Number(line.quantity),
-    unitPrice: Number(line.unitPrice),
+    // Ölçü adımında fiyat opsiyonel: boşsa null gider.
+    unitPrice: line.unitPrice === '' ? null : Number(line.unitPrice),
   }
 }

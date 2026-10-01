@@ -7,7 +7,11 @@ import {
 import { StatusChip } from '@/components/ui/status-chip'
 import type { WorkOrder, WorkOrderStep } from '@/types/work-order.types'
 import { formatAssigneeNames } from '@/components/work-orders/steps/step-data'
-import { STOCK_UNIT_LABELS } from '@/lib/stock'
+import {
+  formatOlcuMeasureTr,
+  olcuLineMeasure,
+  toOlcuFormLine,
+} from '@/lib/olcu-line'
 
 interface ProcessTimelineProps {
   order: WorkOrder
@@ -86,28 +90,26 @@ function olcuRows(step: WorkOrderStep): { label: string; value: string }[] {
 
   if (Array.isArray(data.lines)) {
     for (const [index, raw] of data.lines.entries()) {
-      const line = raw as Record<string, unknown>
-      const name =
-        typeof line.productName === 'string' ? line.productName : `Satır ${index + 1}`
-      const unit =
-        typeof line.unit === 'string'
-          ? STOCK_UNIT_LABELS[line.unit as keyof typeof STOCK_UNIT_LABELS] ?? line.unit
-          : ''
+      const line = toOlcuFormLine(raw)
+      const measure = formatOlcuMeasureTr(olcuLineMeasure(line), line.unit)
+      // Ölçüde fiyat opsiyonel: fiyatsız satır tutar göstermez.
       const total =
-        typeof line.lineTotal === 'number'
-          ? formatQuoteAmountTr(line.lineTotal)
-          : null
+        line.unitPrice === ''
+          ? 'fiyat teklifte'
+          : formatQuoteAmountTr(
+              Number((raw as Record<string, unknown>).lineTotal ?? 0),
+            )
 
       rows.push({
-        label: name,
-        value: total ? `${unit} · ${total}` : unit,
+        label: line.productName || `Satır ${index + 1}`,
+        value: `${measure} · ${total}`,
       })
     }
   }
 
   if (typeof data.totalAmount === 'number' && data.totalAmount > 0) {
     rows.push({
-      label: 'Toplam',
+      label: 'Tahmini tutar',
       value: formatQuoteAmountTr(data.totalAmount),
     })
   }

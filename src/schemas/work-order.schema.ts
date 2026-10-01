@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import { WORK_ORDER_UNITS } from '@/types/work-order.types'
+import { sumOlcuLineTotals } from '@/lib/olcu-line'
+import {
+  olcuLineShape,
+  type OlcuLineFormValues,
+  refineMeasuredLine,
+} from '@/schemas/work-order-step.schema'
+import { QUOTE_VAT_RATES, WORK_ORDER_UNITS } from '@/types/work-order.types'
 
 /**
  * Açılışta başlık ve müşteri sorulur. Ürün, termin, miktar, birim, sorumlu ve
@@ -29,7 +35,11 @@ export const updateWorkOrderSchema = z.object({
   // duzenlemede bos birakilabilsin diye burada zorunlu degil.
   title: z.union([
     z.literal(''),
-    z.string().trim().min(2, 'Başlık en az 2 karakter olmalı').max(200, 'Başlık en fazla 200 karakter'),
+    z
+      .string()
+      .trim()
+      .min(2, 'Başlık en az 2 karakter olmalı')
+      .max(200, 'Başlık en fazla 200 karakter'),
   ]),
   customerId: z.string().min(1, 'Müşteri seçin'),
   customerName: z.string().trim().min(2, 'Müşteri seçin'),
@@ -57,11 +67,85 @@ export const updateWorkOrderSchema = z.object({
 
 export type UpdateWorkOrderFormValues = z.infer<typeof updateWorkOrderSchema>
 
-export const createQuoteSchema = z.object({
-  title: z.string().trim().max(200, 'Başlık en fazla 200 karakter').optional(),
-  amount: z.coerce.number().positive('Tutar 0’dan büyük olmalı'),
-  validUntil: z.string().optional().nullable(),
-  note: z.string().trim().max(1000, 'Not en fazla 1000 karakter').optional().nullable(),
-})
+/**
+ * Teklif iki biçimde girilir: ölçüden gelen kalemlerle ya da tek tutarla.
+ * Kalem kuralları yalnızca kalemli biçimde uygulanır (biçim değişince
+ * gizli kalan satırlar formu kilitlemesin).
+ */
+export const createQuoteSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .max(200, 'Başlık en fazla 200 karakter')
+      .optional(),
+    mode: z.enum(['kalemli', 'tutar']),
+    // Satır kuralları aşağıda yalnızca kalemli biçimde işletilir.
+    lines: z.array(z.custom<OlcuLineFormValues>()),
+    amount: z.union([z.coerce.number().min(0), z.literal('')]),
+    discount: z.union([
+      z.coerce.number().min(0, 'İskonto negatif olamaz'),
+      z.literal(''),
+    ]),
+    vatRate: z.coerce
+      .number()
+      .refine(
+        (value) => (QUOTE_VAT_RATES as readonly number[]).includes(value),
+        {
+          message: 'Geçersiz KDV oranı',
+        },
+      ),
+    validUntil: z.string().optional().nullable(),
+    note: z
+      .string()
+      .trim()
+      .max(1000, 'Not en fazla 1000 karakter')
+      .optional()
+      .nullable(),
+  })
+  .superRefine((values, ctx) => {
+    let subtotal: number
+    if (values.mode === 'kalemli') {
+      if (values.lines.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'En az bir kalem girin',
+          path: ['lines'],
+        })
+      }
+      values.lines.forEach((line, index) => {
+        const parsed = olcuLineShape.safeParse(line)
+        if (!parsed.success) {
+          parsed.error.issues.forEach((issue) =>
+            ctx.addIssue({ ...issue, path: ['lines', index, ...issue.path] }),
+          )
+          return
+        }
+        refineMeasuredLine(parsed.data, ctx, {
+          priceRequired: true,
+          path: ['lines', index],
+        })
+      })
+      subtotal = sumOlcuLineTotals(values.lines)
+    } else {
+      subtotal = values.amount === '' ? 0 : values.amount
+      if (subtotal <= 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Tutar 0’dan büyük olmalı',
+          path: ['amount'],
+        })
+      }
+    }
+
+    const discount = values.discount === '' ? 0 : values.discount
+    if (discount > subtotal) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'İskonto ara toplamdan büyük olamaz',
+        path: ['discount'],
+      })
+    }
+  })
 
 export type CreateQuoteFormValues = z.infer<typeof createQuoteSchema>

@@ -36,6 +36,17 @@ export function WorkOrderStepWizard({ order }: WorkOrderStepWizardProps) {
   const [requestedIndex, setRequestedIndex] = useState(currentIndex)
   const [dirty, setDirty] = useState(false)
 
+  // Devam eden adım ilerlediyse (adım kaydı ya da teklif onayıyla sunucuda
+  // tamamlandıysa) ve kullanıcı o adıma bakıyorsa, görünüm de ilerler.
+  const [followedIndex, setFollowedIndex] = useState(currentIndex)
+  if (followedIndex !== currentIndex) {
+    setFollowedIndex(currentIndex)
+    if (requestedIndex === followedIndex && currentIndex > followedIndex) {
+      setRequestedIndex(currentIndex)
+      setDirty(false)
+    }
+  }
+
   // Adım seti değişebilir; görünüm sınırların dışına taşmasın (render'da kırp).
   const viewIndex = Math.min(requestedIndex, Math.max(steps.length - 1, 0))
 
@@ -49,18 +60,15 @@ export function WorkOrderStepWizard({ order }: WorkOrderStepWizardProps) {
     mutationFn: (variables: {
       key: ProcessStep
       payload: Record<string, unknown>
-    }) => workOrdersService.saveStep(order.id, variables.key, variables.payload),
+    }) =>
+      workOrdersService.saveStep(order.id, variables.key, variables.payload),
     onSuccess: (updated, variables) => {
       queryClient.setQueryData(['work-orders', 'detail', order.id], updated)
       void queryClient.invalidateQueries({ queryKey: ['work-orders', 'list'] })
       void queryClient.invalidateQueries({ queryKey: ['work-orders', 'stats'] })
       setDirty(false)
       toast.success(`${PROCESS_STEP_LABELS[variables.key]} adımı kaydedildi`)
-
-      // Devam eden adım kaydedildiyse bir sonrakine geç.
-      if (viewIndex === currentIndex) {
-        setRequestedIndex(Math.min(viewIndex + 1, steps.length - 1))
-      }
+      // Sonraki adıma geçiş yukarıdaki takip ile yapılır.
     },
   })
 

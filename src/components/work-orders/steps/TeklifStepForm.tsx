@@ -7,11 +7,7 @@ import type { StepFormProps } from './step-form.types'
  * Teklif adımı: ekleme, listeleme ve onay/red bu formun içinde yapılır.
  * Adım gövdesi boştur; tamamlanmak için iş emrinde onaylı bir teklif gerekir.
  */
-export function TeklifStepForm({
-  formId,
-  order,
-  onSave,
-}: StepFormProps) {
+export function TeklifStepForm({ formId, order, onSave }: StepFormProps) {
   const { profile } = useAuth()
   const canManage = canManageQuotes(profile?.user.role)
 
@@ -21,7 +17,8 @@ export function TeklifStepForm({
 
       {!order.approvedQuoteId ? (
         <p className="rounded-md border border-status-run/35 bg-status-run/10 px-3 py-2 text-sm text-status-run-text">
-          Adımı kaydetmek için yukarıdan bir teklif girip onaylayın.
+          Müşteri teklifi kabul edince “Onayla”ya basın; bu adım kendiliğinden
+          tamamlanır.
         </p>
       ) : null}
 

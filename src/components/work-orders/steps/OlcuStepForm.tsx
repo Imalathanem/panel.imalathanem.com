@@ -1,5 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Controller, useForm } from 'react-hook-form'
+import {
+  type Control,
+  Controller,
+  type FieldErrors,
+  type UseFormSetValue,
+  useForm,
+} from 'react-hook-form'
 import { FileAttachments } from '@/components/files/FileAttachments'
 import { FormField } from '@/components/FormField'
 import { Label } from '@/components/ui/label'
@@ -10,7 +16,7 @@ import {
 } from '@/schemas/work-order-step.schema'
 import type { StepFormProps } from './step-form.types'
 import { toDateInput, stepText } from './step-data'
-import { OlcuLineEditor } from './OlcuLineEditor'
+import { type MeasuredLinesForm, OlcuLineEditor } from './OlcuLineEditor'
 import { parseOlcuLinesFromStep, serializeOlcuLine } from '@/lib/olcu-line'
 
 export function OlcuStepForm({
@@ -36,7 +42,8 @@ export function OlcuStepForm({
   })
 
   const legacyDimensions =
-    typeof step.data?.dimensions === 'string' && step.data.dimensions.trim().length > 0
+    typeof step.data?.dimensions === 'string' &&
+    step.data.dimensions.trim().length > 0
       ? step.data.dimensions
       : null
 
@@ -78,9 +85,9 @@ export function OlcuStepForm({
         ) : null}
 
         <OlcuLineEditor
-          control={control}
-          setValue={setValue}
-          errors={errors}
+          control={control as unknown as Control<MeasuredLinesForm>}
+          setValue={setValue as unknown as UseFormSetValue<MeasuredLinesForm>}
+          errors={errors as FieldErrors<MeasuredLinesForm>}
           readOnly={readOnly}
           onDirtyChange={onDirtyChange}
         />

@@ -7,7 +7,10 @@ import {
   useFieldArray,
   useWatch,
 } from 'react-hook-form'
-import { ProductPicker, type PickedProduct } from '@/components/stock/ProductPicker'
+import {
+  ProductPicker,
+  type PickedProduct,
+} from '@/components/stock/ProductPicker'
 import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -24,15 +27,30 @@ import {
 } from '@/lib/olcu-line'
 import { pickStockUnitPrice, STOCK_UNIT_LABELS } from '@/lib/stock'
 import { formatQuoteAmountTr } from '@/lib/work-order'
-import type { OlcuStepFormValues } from '@/schemas/work-order-step.schema'
+import type { OlcuLineFormValues } from '@/schemas/work-order-step.schema'
 import type { StockUnit, StockUnitPrices } from '@/types/stock.types'
 
+/**
+ * Editör yalnızca `lines` alanına dokunur. Ölçü adımı ve teklif formu farklı
+ * form tipleri kullanır; ikisi de bu biçime daraltılarak (cast) verilir.
+ */
+export interface MeasuredLinesForm {
+  lines: OlcuLineFormValues[]
+}
+
+/**
+ * olcu: sahada ölçü alınır, fiyat opsiyonel ve toplam "tahmini" gösterilir.
+ * teklif: fiyat zorunlu; toplamı teklif formu kendi özetinde gösterir.
+ */
+type LineEditorVariant = 'olcu' | 'teklif'
+
 interface OlcuLineEditorProps {
-  control: Control<OlcuStepFormValues>
-  setValue: UseFormSetValue<OlcuStepFormValues>
-  errors: FieldErrors<OlcuStepFormValues>
+  control: Control<MeasuredLinesForm>
+  setValue: UseFormSetValue<MeasuredLinesForm>
+  errors: FieldErrors<MeasuredLinesForm>
   readOnly: boolean
   onDirtyChange: (dirty: boolean) => void
+  variant?: LineEditorVariant
 }
 
 export function OlcuLineEditor({
@@ -41,6 +59,7 @@ export function OlcuLineEditor({
   errors,
   readOnly,
   onDirtyChange,
+  variant = 'olcu',
 }: OlcuLineEditorProps) {
   const { fields, append, remove } = useFieldArray({
     control,
@@ -49,14 +68,17 @@ export function OlcuLineEditor({
 
   const lines = useWatch({ control, name: 'lines' }) ?? []
   const total = sumOlcuLineTotals(lines)
+  const isOlcu = variant === 'olcu'
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <Label>Ölçü satırları</Label>
+          <Label>{isOlcu ? 'Ölçü satırları' : 'Kalemler'}</Label>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Her ürün için ölçü ve birim fiyat girin; tutar otomatik hesaplanır.
+            {isOlcu
+              ? 'Her ürün için ölçüyü girin. Birim fiyat biliniyorsa yazın; fiyat teklifte netleşir.'
+              : 'Ölçüden gelen kalemlerin fiyatını kontrol edin; gerekirse kalem ekleyin.'}
           </p>
         </div>
         {!readOnly ? (
@@ -70,7 +92,7 @@ export function OlcuLineEditor({
             }}
           >
             <Plus className="mr-1.5 size-4" aria-hidden="true" />
-            Satır ekle
+            {isOlcu ? 'Satır ekle' : 'Kalem ekle'}
           </Button>
         ) : null}
       </div>
@@ -84,6 +106,7 @@ export function OlcuLineEditor({
             setValue={setValue}
             errors={errors.lines?.[index]}
             readOnly={readOnly}
+            priceOptional={isOlcu}
             canRemove={fields.length > 1}
             onRemove={() => {
               remove(index)
@@ -94,14 +117,19 @@ export function OlcuLineEditor({
         ))}
       </div>
 
-      <div className="rounded-md border border-primary/30 bg-primary/5 px-4 py-3">
-        <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
-          Toplam tutar
-        </p>
-        <p className="mono mt-0.5 text-2xl font-semibold tracking-tight">
-          {formatQuoteAmountTr(total)}
-        </p>
-      </div>
+      {isOlcu && total > 0 ? (
+        <div className="rounded-md border border-primary/30 bg-primary/5 px-4 py-3">
+          <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+            Tahmini tutar (KDV hariç)
+          </p>
+          <p className="mono mt-0.5 text-2xl font-semibold tracking-tight">
+            {formatQuoteAmountTr(total)}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Yalnızca fiyatı girilen satırlar. Kesin tutar teklifte belirlenir.
+          </p>
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -112,15 +140,17 @@ function OlcuLineRow({
   setValue,
   errors,
   readOnly,
+  priceOptional,
   canRemove,
   onRemove,
   onDirtyChange,
 }: {
   index: number
-  control: Control<OlcuStepFormValues>
-  setValue: UseFormSetValue<OlcuStepFormValues>
-  errors?: FieldErrors<OlcuStepFormValues['lines']>[number]
+  control: Control<MeasuredLinesForm>
+  setValue: UseFormSetValue<MeasuredLinesForm>
+  errors?: FieldErrors<MeasuredLinesForm['lines']>[number]
   readOnly: boolean
+  priceOptional: boolean
   canRemove: boolean
   onRemove: () => void
   onDirtyChange: (dirty: boolean) => void
@@ -130,10 +160,9 @@ function OlcuLineRow({
   const measure = olcuLineMeasure(line)
   const unit = line.unit
   const hasProduct = Boolean(line.productName.trim())
+  const hasPrice = line.unitPrice !== ''
 
-  const availableUnits = line.productUnits?.length
-    ? line.productUnits
-    : []
+  const availableUnits = line.productUnits?.length ? line.productUnits : []
 
   const showUnitSelect = hasProduct && availableUnits.length > 1
   const singleUnit =
@@ -178,7 +207,7 @@ function OlcuLineRow({
       <div className="mb-4 flex items-start justify-between gap-2 border-b border-border/60 pb-3">
         <div>
           <p className="mono text-xs font-semibold text-muted-foreground">
-            Satır {index + 1}
+            {priceOptional ? 'Satır' : 'Kalem'} {index + 1}
           </p>
           {hasProduct ? (
             <p className="mt-0.5 text-sm font-medium">{line.productName}</p>
@@ -238,7 +267,9 @@ function OlcuLineRow({
                 control={control}
                 render={({ field }) => (
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor={`olcu-line-unit-${index}`}>Satış birimi</Label>
+                    <Label htmlFor={`olcu-line-unit-${index}`}>
+                      Satış birimi
+                    </Label>
                     <p className="text-xs text-muted-foreground">
                       Bu ürün birden fazla birimde satılabiliyor; hangi birimden
                       ölçü gireceğinizi seçin.
@@ -402,7 +433,11 @@ function OlcuLineRow({
                       {...field}
                       value={field.value === '' ? '' : field.value}
                       id={`olcu-line-price-${index}`}
-                      label={olcuUnitPriceLabel(unit)}
+                      label={
+                        priceOptional
+                          ? `${olcuUnitPriceLabel(unit)} (opsiyonel)`
+                          : olcuUnitPriceLabel(unit)
+                      }
                       type="number"
                       min={0}
                       step="0.01"
@@ -438,7 +473,11 @@ function OlcuLineRow({
               <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-primary/15 pt-2">
                 <span className="font-medium">Satır tutarı</span>
                 <span className="mono text-base font-semibold">
-                  {formatQuoteAmountTr(lineTotal)}
+                  {hasPrice
+                    ? formatQuoteAmountTr(lineTotal)
+                    : priceOptional
+                      ? 'Fiyat teklifte'
+                      : '—'}
                 </span>
               </div>
             </div>
