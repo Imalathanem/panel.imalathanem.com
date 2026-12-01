@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { DetailActions } from '@/components/DetailActions'
 import { EntityAuditTrail } from '@/components/audit/EntityAuditTrail'
 import { FileAttachments } from '@/components/files/FileAttachments'
+import { AccountingTabs } from '@/components/accounting/AccountingTabs'
 import { PageHeader } from '@/components/PageHeader'
 import { EditAccountDialog } from '@/components/accounts/EditAccountDialog'
 import { AddTransactionDialog } from '@/components/accounts/AddTransactionDialog'
@@ -75,9 +76,13 @@ export function AccountDetailPage() {
 
   return (
     <div className="space-y-6">
+      <AccountingTabs />
       <PageHeader
         breadcrumb={
-          <Link to="/cari" className="inline-flex items-center gap-1 hover:text-foreground">
+          <Link
+            to="/cari"
+            className="inline-flex items-center gap-1 hover:text-foreground"
+          >
             <ArrowLeft className="size-3.5" />
             Cari
           </Link>
@@ -159,7 +164,9 @@ export function AccountDetailPage() {
         </section>
       </div>
 
-      {item.type === 'musteri' ? <CustomerWorkOrders customerId={item.id} /> : null}
+      {item.type === 'musteri' ? (
+        <CustomerWorkOrders customerId={item.id} />
+      ) : null}
 
       <FileAttachments
         ownerEntity="customer"

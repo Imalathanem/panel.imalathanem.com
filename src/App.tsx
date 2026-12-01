@@ -26,6 +26,37 @@ const AccountDetailPage = lazy(() =>
 const AccountsPage = lazy(() =>
   import('@/pages/AccountsPage').then((m) => ({ default: m.AccountsPage })),
 )
+const CashAccountDetailPage = lazy(() =>
+  import('@/pages/CashAccountDetailPage').then((m) => ({
+    default: m.CashAccountDetailPage,
+  })),
+)
+const CashAccountsPage = lazy(() =>
+  import('@/pages/CashAccountsPage').then((m) => ({
+    default: m.CashAccountsPage,
+  })),
+)
+const InvoiceDetailPage = lazy(() =>
+  import('@/pages/InvoiceDetailPage').then((m) => ({
+    default: m.InvoiceDetailPage,
+  })),
+)
+const InvoiceFormPage = lazy(() =>
+  import('@/pages/InvoiceFormPage').then((m) => ({
+    default: m.InvoiceFormPage,
+  })),
+)
+const InvoicePrintPage = lazy(() =>
+  import('@/pages/InvoicePrintPage').then((m) => ({
+    default: m.InvoicePrintPage,
+  })),
+)
+const InvoicesPage = lazy(() =>
+  import('@/pages/InvoicesPage').then((m) => ({ default: m.InvoicesPage })),
+)
+const PaymentsPage = lazy(() =>
+  import('@/pages/PaymentsPage').then((m) => ({ default: m.PaymentsPage })),
+)
 const AuditPage = lazy(() =>
   import('@/pages/AuditPage').then((m) => ({ default: m.AuditPage })),
 )
@@ -98,6 +129,10 @@ function App() {
               path="/is-emirleri/:id/teklif/:quoteId"
               element={<QuotePrintPage />}
             />
+            <Route
+              path="/cari/faturalar/:id/yazdir"
+              element={<InvoicePrintPage />}
+            />
           </Route>
           <Route element={<AppShell />}>
             <Route path="/" element={<DashboardPage />} />
@@ -108,6 +143,25 @@ function App() {
             <Route path="/guvenlik" element={<SecurityPage />} />
             <Route element={<RoleRoute roles={['owner', 'teklif']} />}>
               <Route path="/rapor" element={<ReportsPage />} />
+              <Route path="/cari/faturalar" element={<InvoicesPage />} />
+              <Route
+                path="/cari/faturalar/yeni"
+                element={<InvoiceFormPage />}
+              />
+              <Route
+                path="/cari/faturalar/:id"
+                element={<InvoiceDetailPage />}
+              />
+              <Route
+                path="/cari/faturalar/:id/duzenle"
+                element={<InvoiceFormPage />}
+              />
+              <Route path="/cari/tahsilat" element={<PaymentsPage />} />
+              <Route path="/cari/kasa" element={<CashAccountsPage />} />
+              <Route
+                path="/cari/kasa/:id"
+                element={<CashAccountDetailPage />}
+              />
               <Route path="/cari" element={<AccountsPage />} />
               <Route path="/cari/:id" element={<AccountDetailPage />} />
             </Route>
