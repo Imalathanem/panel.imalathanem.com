@@ -4,7 +4,15 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query'
-import { Check, Plus, Printer, RotateCcw, Trash2, X } from 'lucide-react'
+import {
+  Check,
+  Pencil,
+  Plus,
+  Printer,
+  RotateCcw,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { useState } from 'react'
 import {
   type Control,
@@ -22,6 +30,7 @@ import {
   OlcuLineEditor,
 } from '@/components/work-orders/steps/OlcuLineEditor'
 import { Button } from '@/components/ui/button'
+import { Dialog } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { StatusChip } from '@/components/ui/status-chip'
@@ -31,6 +40,7 @@ import {
   formatOlcuMeasureTr,
   olcuLineMeasure,
   savedOlcuLines,
+  toOlcuFormLine,
   serializeOlcuLine,
   sumOlcuLineTotals,
 } from '@/lib/olcu-line'
@@ -99,7 +109,10 @@ function refreshAfterQuoteChange(queryClient: QueryClient, updated: WorkOrder) {
  * iskontoyu ve KDV'yi netleştirir. Ölçü yoksa tek tutarla girilir.
  */
 export function QuoteManagement({ order, canManage }: QuoteManagementProps) {
-  const [adding, setAdding] = useState(false)
+  // 'yeni' = boş teklif formu, teklif = o teklifin düzenlemesi.
+  const [formTarget, setFormTarget] = useState<'yeni' | WorkOrderQuote | null>(
+    null,
+  )
   const quotes = order.quotes
 
   return (
@@ -108,8 +121,8 @@ export function QuoteManagement({ order, canManage }: QuoteManagementProps) {
         <h3 className="text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase">
           Teklifler
         </h3>
-        {canManage && !adding ? (
-          <Button type="button" size="sm" onClick={() => setAdding(true)}>
+        {canManage ? (
+          <Button type="button" size="sm" onClick={() => setFormTarget('yeni')}>
             <Plus className="mr-1.5 size-4" aria-hidden="true" />
             Teklif hazırla
           </Button>
@@ -132,8 +145,24 @@ export function QuoteManagement({ order, canManage }: QuoteManagementProps) {
         </p>
       )}
 
-      {adding ? (
-        <AddQuoteForm order={order} onDone={() => setAdding(false)} />
+      {formTarget ? (
+        <Dialog
+          open
+          onOpenChange={() => setFormTarget(null)}
+          title={
+            formTarget === 'yeni'
+              ? 'Teklif hazırla'
+              : `Teklif #${formTarget.no} düzenle`
+          }
+          description={order.code}
+          className="w-[min(48rem,calc(100vw-2rem))]"
+        >
+          <QuoteForm
+            order={order}
+            quote={formTarget === 'yeni' ? undefined : formTarget}
+            onDone={() => setFormTarget(null)}
+          />
+        </Dialog>
       ) : null}
 
       {quotes.length > 0 ? (
@@ -141,9 +170,10 @@ export function QuoteManagement({ order, canManage }: QuoteManagementProps) {
           {quotes.map((quote) => (
             <QuoteRow
               key={quote.id}
-              workOrderId={order.id}
+              order={order}
               quote={quote}
               canManage={canManage}
+              onEdit={() => setFormTarget(quote)}
             />
           ))}
         </ul>
@@ -159,14 +189,17 @@ export function QuoteManagement({ order, canManage }: QuoteManagementProps) {
 }
 
 function QuoteRow({
-  workOrderId,
+  order,
   quote,
   canManage,
+  onEdit,
 }: {
-  workOrderId: string
+  order: WorkOrder
   quote: WorkOrderQuote
   canManage: boolean
+  onEdit: () => void
 }) {
+  const workOrderId = order.id
   const queryClient = useQueryClient()
 
   const decideMutation = useMutation({
@@ -256,6 +289,14 @@ function QuoteRow({
                   </span>
                 </span>
                 <span className="mono">
+                  {line.discountAmount ? (
+                    <span className="mr-2 text-xs text-muted-foreground">
+                      {line.discountType === 'yuzde'
+                        ? `%${line.discountValue}`
+                        : ''}{' '}
+                      −{formatQuoteAmountTr(line.discountAmount)}
+                    </span>
+                  ) : null}
                   {formatQuoteAmountTr(line.lineTotal)}
                 </span>
               </li>
@@ -270,7 +311,9 @@ function QuoteRow({
           <span className="mono">{formatQuoteAmountTr(quote.subtotal)}</span>
           {quote.discount > 0 ? (
             <>
-              {' · İskonto '}
+              {quote.discountType === 'yuzde'
+                ? ` · İskonto %${quote.discountValue} `
+                : ' · İskonto '}
               <span className="mono">
                 −{formatQuoteAmountTr(quote.discount)}
               </span>
@@ -347,6 +390,16 @@ function QuoteRow({
           <Button
             type="button"
             size="sm"
+            variant="outline"
+            disabled={pending}
+            onClick={onEdit}
+          >
+            <Pencil className="mr-1.5 size-4" aria-hidden="true" />
+            Düzenle
+          </Button>
+          <Button
+            type="button"
+            size="sm"
             variant="ghost"
             disabled={pending}
             onClick={() => deleteMutation.mutate()}
@@ -377,17 +430,20 @@ function defaultValidUntil(): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-function AddQuoteForm({
+/** `quote` verilirse o teklif düzenlenir; verilmezse ölçüden yeni teklif açılır. */
+function QuoteForm({
   order,
+  quote,
   onDone,
 }: {
   order: WorkOrder
+  quote?: WorkOrderQuote
   onDone: () => void
 }) {
   const queryClient = useQueryClient()
-  const olcuLines = savedOlcuLines(
-    order.steps.find((step) => step.key === 'olcu')?.data,
-  )
+  const olcuLines = quote
+    ? quote.lines.map(toOlcuFormLine)
+    : savedOlcuLines(order.steps.find((step) => step.key === 'olcu')?.data)
 
   const {
     control,
@@ -397,14 +453,17 @@ function AddQuoteForm({
   } = useForm<CreateQuoteFormValues>({
     resolver: zodResolver(createQuoteSchema),
     defaultValues: {
-      title: '',
+      title: quote?.title ?? '',
       mode: olcuLines.length > 0 ? 'kalemli' : 'tutar',
       lines: olcuLines.length > 0 ? olcuLines : [emptyOlcuLine()],
-      amount: '',
-      discount: '',
-      vatRate: 20,
-      validUntil: defaultValidUntil(),
-      note: '',
+      amount: quote && olcuLines.length === 0 ? quote.subtotal : '',
+      discountType: quote?.discountType ?? 'tutar',
+      discount: quote ? (quote.discountValue ?? (quote.discount || '')) : '',
+      vatRate: quote ? quote.vatRate : 20,
+      validUntil: quote
+        ? (quote.validUntil?.slice(0, 10) ?? '')
+        : defaultValidUntil(),
+      note: quote?.note ?? '',
     },
   })
 
@@ -412,25 +471,33 @@ function AddQuoteForm({
   const lines = useWatch({ control, name: 'lines' })
   const amount = useWatch({ control, name: 'amount' })
   const discount = useWatch({ control, name: 'discount' })
+  const discountType = useWatch({ control, name: 'discountType' })
   const vatRate = useWatch({ control, name: 'vatRate' }) as QuoteVatRate
 
   const subtotal =
     mode === 'kalemli' ? sumOlcuLineTotals(lines ?? []) : Number(amount || 0)
-  const totals = computeQuoteTotals(subtotal, Number(discount || 0), vatRate)
+  const totals = computeQuoteTotals(
+    subtotal,
+    Number(discount || 0),
+    vatRate,
+    discountType,
+  )
 
   const addMutation = useMutation({
     mutationFn: (payload: CreateQuoteInput) =>
-      workOrdersService.addQuote(order.id, payload),
+      quote
+        ? workOrdersService.updateQuote(order.id, quote.id, payload)
+        : workOrdersService.addQuote(order.id, payload),
     onSuccess: (updated) => {
       refreshAfterQuoteChange(queryClient, updated)
-      toast.success('Teklif kaydedildi')
+      toast.success(quote ? 'Teklif güncellendi' : 'Teklif kaydedildi')
       onDone()
     },
   })
 
   return (
     <form
-      className="space-y-4 rounded-md border border-border bg-background p-4"
+      className="space-y-4"
       onSubmit={(event) => {
         event.stopPropagation()
         void handleSubmit((values) =>
@@ -439,7 +506,9 @@ function AddQuoteForm({
             ...(values.mode === 'kalemli'
               ? { lines: values.lines.map(serializeOlcuLine) }
               : { amount: Number(values.amount) }),
-            discount: values.discount === '' ? 0 : values.discount,
+            discount: 0,
+            discountType: values.discountType,
+            discountValue: values.discount === '' ? 0 : values.discount,
             vatRate: values.vatRate as QuoteVatRate,
             validUntil: values.validUntil || null,
             note: values.note || null,
@@ -488,7 +557,7 @@ function AddQuoteForm({
                 Tek tutar
               </Button>
             </div>
-            {field.value === 'kalemli' && olcuLines.length > 0 ? (
+            {field.value === 'kalemli' && olcuLines.length > 0 && !quote ? (
               <p className="text-xs text-muted-foreground">
                 Kalemler ölçü adımından geldi.
               </p>
@@ -533,22 +602,45 @@ function AddQuoteForm({
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Controller
-          name="discount"
-          control={control}
-          render={({ field }) => (
-            <FormField
-              {...field}
-              value={field.value}
-              id="quote-discount"
-              label="İskonto (TL, opsiyonel)"
-              type="number"
-              min={0}
-              step="0.01"
-              error={errors.discount?.message}
-            />
-          )}
-        />
+        <div className="grid grid-cols-[8rem_1fr] gap-2">
+          <Controller
+            name="discountType"
+            control={control}
+            render={({ field }) => (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="quote-discount-type">Genel iskonto</Label>
+                <Select
+                  id="quote-discount-type"
+                  value={field.value}
+                  onChange={(event) => field.onChange(event.target.value)}
+                >
+                  <option value="tutar">Tutar (TL)</option>
+                  <option value="yuzde">Yüzde (%)</option>
+                </Select>
+              </div>
+            )}
+          />
+          <Controller
+            name="discount"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                value={field.value}
+                id="quote-discount"
+                label={
+                  discountType === 'yuzde'
+                    ? 'İskonto (%, opsiyonel)'
+                    : 'İskonto (TL, opsiyonel)'
+                }
+                type="number"
+                min={0}
+                step="0.01"
+                error={errors.discount?.message}
+              />
+            )}
+          />
+        </div>
         <Controller
           name="vatRate"
           control={control}
@@ -637,7 +729,11 @@ function AddQuoteForm({
           Vazgeç
         </Button>
         <Button type="submit" size="sm" disabled={addMutation.isPending}>
-          {addMutation.isPending ? 'Kaydediliyor...' : 'Teklifi kaydet'}
+          {addMutation.isPending
+            ? 'Kaydediliyor...'
+            : quote
+              ? 'Değişiklikleri kaydet'
+              : 'Teklifi kaydet'}
         </Button>
       </div>
     </form>

@@ -1,8 +1,5 @@
 import type { ProcessStep } from '@/lib/process'
-import type {
-  WorkOrderStatus,
-  WorkOrderUnit,
-} from '@/types/work-order.types'
+import type { WorkOrderStatus, WorkOrderUnit } from '@/types/work-order.types'
 
 export const WORK_ORDER_STATUS_LABELS: Record<WorkOrderStatus, string> = {
   bekliyor: 'Bekliyor',
@@ -113,6 +110,21 @@ export function isOverdue(
   return due < today
 }
 
+/** "3 gün gecikti", "Bugün", "2 gün kaldı"; takvim günü üzerinden. */
+export function describeDue(dueDate: string, now = new Date()): string {
+  const msPerDay = 1000 * 60 * 60 * 24
+  const due = new Date(dueDate)
+  due.setHours(0, 0, 0, 0)
+  const today = new Date(now)
+  today.setHours(0, 0, 0, 0)
+  const days = Math.round((due.getTime() - today.getTime()) / msPerDay)
+
+  if (days < 0) return `${-days} gün gecikti`
+  if (days === 0) return 'Bugün'
+  if (days === 1) return 'Yarın'
+  return `${days} gün kaldı`
+}
+
 export interface StepPosition {
   currentStep: ProcessStep | null
   completedSteps: ProcessStep[]
@@ -140,10 +152,7 @@ export function deriveStepPosition(
   }
 
   const ratio = Math.min(Math.max(progress, 0), 100) / 100
-  const index = Math.min(
-    Math.floor(ratio * steps.length),
-    steps.length - 1,
-  )
+  const index = Math.min(Math.floor(ratio * steps.length), steps.length - 1)
 
   return {
     currentStep: steps[index] ?? null,

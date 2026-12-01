@@ -29,6 +29,9 @@ export const QUOTE_VAT_RATES = [0, 1, 10, 20] as const
 
 export type QuoteVatRate = (typeof QUOTE_VAT_RATES)[number]
 
+/** İskonto ya sabit tutar (TL) ya da yüzde olarak girilir. */
+export type DiscountType = 'tutar' | 'yuzde'
+
 /** Ölçü satırıyla aynı biçim; ölçüde fiyat opsiyonel, teklifte dolu. */
 export interface MeasuredLine {
   productId: string | null
@@ -38,7 +41,12 @@ export interface MeasuredLine {
   length: number | null
   quantity: number | null
   unitPrice: number | null
+  /** Kalem iskontosu düşülmüş net tutar. */
   lineTotal: number
+  /** Yalnızca iskontolu teklif kaleminde dolu. */
+  discountType?: DiscountType
+  discountValue?: number
+  discountAmount?: number
 }
 
 export interface WorkOrderQuote {
@@ -51,6 +59,8 @@ export interface WorkOrderQuote {
   /** KDV hariç kalem toplamı (ya da girilen tutar). */
   subtotal: number
   discount: number
+  discountType?: DiscountType
+  discountValue?: number
   vatRate: QuoteVatRate
   vatAmount: number
   /** Müşterinin ödeyeceği tutar: ara toplam − iskonto + KDV. */
@@ -129,7 +139,7 @@ export interface WorkOrder {
   activity: WorkOrderActivity[]
 }
 
-export type QuoteLineInput = Omit<MeasuredLine, 'lineTotal'>
+export type QuoteLineInput = Omit<MeasuredLine, 'lineTotal' | 'discountAmount'>
 
 export interface CreateQuoteInput {
   title?: string
@@ -137,6 +147,8 @@ export interface CreateQuoteInput {
   lines?: QuoteLineInput[]
   amount?: number
   discount?: number
+  discountType?: DiscountType
+  discountValue?: number
   vatRate?: QuoteVatRate
   validUntil?: string | null
   note?: string | null

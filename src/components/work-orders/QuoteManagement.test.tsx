@@ -119,9 +119,29 @@ describe('teklif hazırlama', () => {
               unitPrice: 1000,
             }),
           ],
-          discount: 500,
+          discountType: 'tutar',
+          discountValue: 500,
           vatRate: 20,
         }),
+      ),
+    )
+  })
+
+  it('genel iskontoyu yüzde olarak gönderir', async () => {
+    const user = userEvent.setup()
+    renderQuotes()
+
+    await user.click(screen.getByRole('button', { name: /Teklif hazırla/ }))
+    await user.selectOptions(screen.getByLabelText('Genel iskonto'), 'yuzde')
+    await user.type(screen.getByLabelText('İskonto (%, opsiyonel)'), '10')
+    // 3.000 − %10 = 2.700 + %20 KDV
+    expect(screen.getByText(/3\.240,00/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Teklifi kaydet' }))
+
+    await waitFor(() =>
+      expect(workOrdersService.addQuote).toHaveBeenCalledWith(
+        'wo1',
+        expect.objectContaining({ discountType: 'yuzde', discountValue: 10 }),
       ),
     )
   })

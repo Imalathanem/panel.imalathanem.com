@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { olcuLineGross } from '@/lib/olcu-line'
 import { STOCK_UNITS } from '@/types/stock.types'
 
 export const olcuLineShape = z.object({
@@ -13,6 +14,11 @@ export const olcuLineShape = z.object({
   // Diger olcu alanlari gibi bos ('') tutulur; zorunluluk asagida.
   unitPrice: z.union([
     z.coerce.number().min(0, 'Birim fiyat negatif olamaz'),
+    z.literal(''),
+  ]),
+  discountType: z.enum(['tutar', 'yuzde']),
+  discountValue: z.union([
+    z.coerce.number().min(0, 'İskonto negatif olamaz'),
     z.literal(''),
   ]),
 })
@@ -38,6 +44,17 @@ export function refineMeasuredLine(
 
   if (options.priceRequired && line.unitPrice === '') {
     issue('unitPrice', 'Birim fiyat girin')
+  }
+
+  if (line.discountValue !== '' && options.priceRequired) {
+    if (line.discountType === 'yuzde' && line.discountValue > 100) {
+      issue('discountValue', 'İskonto %100’ü aşamaz')
+    } else if (
+      line.discountType === 'tutar' &&
+      line.discountValue > olcuLineGross(line)
+    ) {
+      issue('discountValue', 'İskonto satır tutarını aşamaz')
+    }
   }
 
   if (line.unit === 'metrekare') {

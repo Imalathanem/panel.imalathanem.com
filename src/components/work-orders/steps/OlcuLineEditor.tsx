@@ -18,6 +18,7 @@ import { Select } from '@/components/ui/select'
 import {
   emptyOlcuLine,
   formatOlcuMeasureTr,
+  olcuLineDiscount,
   olcuLineMeasure,
   olcuLineTotal,
   olcuMeasurementSectionTitle,
@@ -77,7 +78,7 @@ export function OlcuLineEditor({
           <Label>{isOlcu ? 'Ölçü satırları' : 'Kalemler'}</Label>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {isOlcu
-              ? 'Her ürün için ölçüyü girin. Birim fiyat biliniyorsa yazın; fiyat teklifte netleşir.'
+              ? 'Her ürün için ölçüyü girin. Birim fiyat stok kartından gelir.'
               : 'Ölçüden gelen kalemlerin fiyatını kontrol edin; gerekirse kalem ekleyin.'}
           </p>
         </div>
@@ -157,6 +158,7 @@ function OlcuLineRow({
 }) {
   const line = useWatch({ control, name: `lines.${index}` }) ?? emptyOlcuLine()
   const lineTotal = olcuLineTotal(line)
+  const lineDiscount = olcuLineDiscount(line)
   const measure = olcuLineMeasure(line)
   const unit = line.unit
   const hasProduct = Boolean(line.productName.trim())
@@ -189,6 +191,7 @@ function OlcuLineRow({
     setValue(`lines.${index}.length`, '')
     setValue(`lines.${index}.quantity`, '')
     setValue(`lines.${index}.unitPrice`, '')
+    setValue(`lines.${index}.discountValue`, '')
   }
 
   const handleUnitChange = (next: StockUnit) => {
@@ -433,15 +436,12 @@ function OlcuLineRow({
                       {...field}
                       value={field.value === '' ? '' : field.value}
                       id={`olcu-line-price-${index}`}
-                      label={
-                        priceOptional
-                          ? `${olcuUnitPriceLabel(unit)} (opsiyonel)`
-                          : olcuUnitPriceLabel(unit)
-                      }
+                      label={olcuUnitPriceLabel(unit)}
                       type="number"
                       min={0}
                       step="0.01"
-                      disabled={readOnly}
+                      // Ölçü adımında fiyat stok kartından gelir, elle girilmez.
+                      disabled={readOnly || priceOptional}
                       error={errors?.unitPrice?.message}
                       onChange={(event) => {
                         onDirtyChange(true)
@@ -454,6 +454,61 @@ function OlcuLineRow({
                     />
                   )}
                 />
+
+                {!priceOptional ? (
+                  <>
+                    <Controller
+                      name={`lines.${index}.discountType`}
+                      control={control}
+                      render={({ field }) => (
+                        <div className="flex flex-col gap-2">
+                          <Label htmlFor={`olcu-line-discount-type-${index}`}>
+                            Kalem iskontosu
+                          </Label>
+                          <Select
+                            id={`olcu-line-discount-type-${index}`}
+                            value={field.value}
+                            disabled={readOnly}
+                            onChange={(event) =>
+                              field.onChange(event.target.value)
+                            }
+                          >
+                            <option value="tutar">Tutar (TL)</option>
+                            <option value="yuzde">Yüzde (%)</option>
+                          </Select>
+                        </div>
+                      )}
+                    />
+                    <Controller
+                      name={`lines.${index}.discountValue`}
+                      control={control}
+                      render={({ field }) => (
+                        <FormField
+                          {...field}
+                          value={field.value === '' ? '' : field.value}
+                          id={`olcu-line-discount-${index}`}
+                          label={
+                            line.discountType === 'yuzde'
+                              ? 'İskonto (%)'
+                              : 'İskonto (TL)'
+                          }
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          disabled={readOnly}
+                          error={errors?.discountValue?.message}
+                          onChange={(event) =>
+                            field.onChange(
+                              event.target.value === ''
+                                ? ''
+                                : Number(event.target.value),
+                            )
+                          }
+                        />
+                      )}
+                    />
+                  </>
+                ) : null}
               </div>
             </div>
 
@@ -468,6 +523,11 @@ function OlcuLineRow({
                 <p className="mt-1 text-xs text-muted-foreground">
                   {formatOlcuMeasureTr(measure, unit)} ×{' '}
                   {formatQuoteAmountTr(Number(line.unitPrice))}
+                </p>
+              ) : null}
+              {lineDiscount > 0 ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  İskonto −{formatQuoteAmountTr(lineDiscount)}
                 </p>
               ) : null}
               <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-primary/15 pt-2">

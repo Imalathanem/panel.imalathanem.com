@@ -16,3 +16,11 @@ describe('teklif toplamı', () => {
     expect(computeQuoteTotals(1234.5, 0, 0).amount).toBe(1234.5)
   })
 })
+
+describe('computeQuoteTotals — yüzde iskonto', () => {
+  it('yüzdeyi ara toplam üzerinden TL’ye çevirir', () => {
+    const totals = computeQuoteTotals(1000, 10, 20, 'yuzde')
+    expect(totals.discount).toBe(100)
+    expect(totals.amount).toBe(1080)
+  })
+})

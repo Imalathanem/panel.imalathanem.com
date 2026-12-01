@@ -43,6 +43,7 @@
   --color-status-ship-text: var(--status-ship-text);
   --color-status-ok: var(--status-ok);
   --color-status-ok-text: var(--status-ok-text);
+  --color-chart-2: var(--chart-2);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -104,6 +105,10 @@
   --status-ship-text: #35608f;
   --status-ok: #2f7d4f;
   --status-ok-text: #2a7047;
+
+  /* Grafik ikinci serisi (birincisi --primary). Durum renklerinden ayrı;
+     bakırla renk körlüğünde de ayrışır (dataviz doğrulayıcısı: ΔE 20). */
+  --chart-2: #2f6ea8;
 }
 
 @keyframes enter {

@@ -85,6 +85,18 @@ export const workOrdersService = {
     return response.data
   },
 
+  async updateQuote(
+    id: string,
+    quoteId: string,
+    payload: CreateQuoteInput,
+  ): Promise<WorkOrder> {
+    const response = await apiClient.put<WorkOrder>(
+      `/work-orders/${id}/quotes/${quoteId}`,
+      payload,
+    )
+    return response.data
+  },
+
   async decideQuote(
     id: string,
     quoteId: string,

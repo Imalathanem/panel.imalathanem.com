@@ -83,6 +83,7 @@ export const createQuoteSchema = z
     // Satır kuralları aşağıda yalnızca kalemli biçimde işletilir.
     lines: z.array(z.custom<OlcuLineFormValues>()),
     amount: z.union([z.coerce.number().min(0), z.literal('')]),
+    discountType: z.enum(['tutar', 'yuzde']),
     discount: z.union([
       z.coerce.number().min(0, 'İskonto negatif olamaz'),
       z.literal(''),
@@ -139,10 +140,15 @@ export const createQuoteSchema = z
     }
 
     const discount = values.discount === '' ? 0 : values.discount
-    if (discount > subtotal) {
+    if (
+      values.discountType === 'yuzde' ? discount > 100 : discount > subtotal
+    ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'İskonto ara toplamdan büyük olamaz',
+        message:
+          values.discountType === 'yuzde'
+            ? 'İskonto %100’ü aşamaz'
+            : 'İskonto ara toplamdan büyük olamaz',
         path: ['discount'],
       })
     }

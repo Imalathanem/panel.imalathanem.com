@@ -206,6 +206,15 @@ export function QuotePrintPage() {
                       : ''}
                   </td>
                   <td className="py-1.5 text-right font-mono whitespace-nowrap">
+                    {line.discountAmount ? (
+                      <span className="block text-[0.7rem] text-neutral-500">
+                        İskonto
+                        {line.discountType === 'yuzde'
+                          ? ` %${line.discountValue}`
+                          : ''}{' '}
+                        −{formatQuoteAmountTr(line.discountAmount)}
+                      </span>
+                    ) : null}
                     {formatQuoteAmountTr(line.lineTotal)}
                   </td>
                 </tr>
@@ -221,7 +230,12 @@ export function QuotePrintPage() {
           </div>
           {quote.discount > 0 ? (
             <div className="flex justify-between gap-4">
-              <dt>İskonto</dt>
+              <dt>
+                İskonto
+                {quote.discountType === 'yuzde'
+                  ? ` (%${quote.discountValue})`
+                  : ''}
+              </dt>
               <dd className="font-mono">
                 −{formatQuoteAmountTr(quote.discount)}
               </dd>

@@ -1,4 +1,4 @@
-import type { QuoteVatRate } from '@/types/work-order.types'
+import type { DiscountType, QuoteVatRate } from '@/types/work-order.types'
 
 export interface QuoteTotals {
   subtotal: number
@@ -13,6 +13,20 @@ function roundMoney(value: number): number {
 }
 
 /**
+ * İskonto girdisini `base` üzerinden TL'ye çevirir (sunucudaki
+ * resolveDiscountAmount ile aynı). Geçersiz girdi bedeli aşmaz, sıfıra iner.
+ */
+export function discountToAmount(
+  base: number,
+  type: DiscountType,
+  value: number,
+): number {
+  const safe = Math.max(value, 0)
+  const amount = type === 'yuzde' ? (base * Math.min(safe, 100)) / 100 : safe
+  return roundMoney(Math.min(amount, base))
+}
+
+/**
  * Sunucudaki computeQuoteTotals ile aynı hesap (önizleme için; kesin değer
  * sunucudan gelir). KDV iskonto düşüldükten sonraki tutara eklenir.
  */
@@ -20,9 +34,10 @@ export function computeQuoteTotals(
   subtotal: number,
   discount: number,
   vatRate: QuoteVatRate,
+  discountType: DiscountType = 'tutar',
 ): QuoteTotals {
   const safeSubtotal = roundMoney(subtotal)
-  const safeDiscount = roundMoney(Math.min(Math.max(discount, 0), safeSubtotal))
+  const safeDiscount = discountToAmount(safeSubtotal, discountType, discount)
   const net = roundMoney(safeSubtotal - safeDiscount)
   const vatAmount = roundMoney((net * vatRate) / 100)
   return {

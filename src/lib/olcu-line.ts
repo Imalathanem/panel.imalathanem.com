@@ -1,4 +1,6 @@
+import { discountToAmount } from '@/lib/quote'
 import type { StockUnit, StockUnitPrices } from '@/types/stock.types'
+import type { DiscountType } from '@/types/work-order.types'
 
 export interface OlcuLineFormItem {
   productId: string
@@ -12,6 +14,9 @@ export interface OlcuLineFormItem {
   length: number | ''
   quantity: number | ''
   unitPrice: number | ''
+  /** Yalnızca teklif kaleminde kullanılır. */
+  discountType: DiscountType
+  discountValue: number | ''
 }
 
 export function emptyOlcuLine(): OlcuLineFormItem {
@@ -25,6 +30,8 @@ export function emptyOlcuLine(): OlcuLineFormItem {
     length: '',
     quantity: '',
     unitPrice: '',
+    discountType: 'tutar',
+    discountValue: '',
   }
 }
 
@@ -45,7 +52,8 @@ export function olcuLineMeasure(
   }
 }
 
-export function olcuLineTotal(
+/** İskonto öncesi satır tutarı. */
+export function olcuLineGross(
   line: Pick<
     OlcuLineFormItem,
     'unit' | 'width' | 'length' | 'quantity' | 'unitPrice'
@@ -54,12 +62,32 @@ export function olcuLineTotal(
   return roundMoney(olcuLineMeasure(line) * Number(line.unitPrice || 0))
 }
 
-export function sumOlcuLineTotals(
-  lines: Pick<
-    OlcuLineFormItem,
-    'unit' | 'width' | 'length' | 'quantity' | 'unitPrice'
-  >[],
-): number {
+type DiscountableLine = Pick<
+  OlcuLineFormItem,
+  | 'unit'
+  | 'width'
+  | 'length'
+  | 'quantity'
+  | 'unitPrice'
+  | 'discountType'
+  | 'discountValue'
+>
+
+/** Kalem iskontosu (TL); iskonto girilmemişse 0. */
+export function olcuLineDiscount(line: DiscountableLine): number {
+  return discountToAmount(
+    olcuLineGross(line),
+    line.discountType,
+    Number(line.discountValue || 0),
+  )
+}
+
+/** Kalem iskontosu düşülmüş net satır tutarı. */
+export function olcuLineTotal(line: DiscountableLine): number {
+  return roundMoney(olcuLineGross(line) - olcuLineDiscount(line))
+}
+
+export function sumOlcuLineTotals(lines: DiscountableLine[]): number {
   return roundMoney(lines.reduce((sum, line) => sum + olcuLineTotal(line), 0))
 }
 
@@ -119,6 +147,11 @@ export function toOlcuFormLine(raw: unknown): OlcuLineFormItem {
     length: typeof line.length === 'number' ? line.length : '',
     quantity: typeof line.quantity === 'number' ? line.quantity : '',
     unitPrice: typeof line.unitPrice === 'number' ? line.unitPrice : '',
+    discountType: line.discountType === 'yuzde' ? 'yuzde' : 'tutar',
+    discountValue:
+      typeof line.discountValue === 'number' && line.discountValue > 0
+        ? line.discountValue
+        : '',
   }
 }
 
@@ -153,5 +186,12 @@ export function serializeOlcuLine(line: OlcuLineFormItem) {
         : Number(line.quantity),
     // Ölçü adımında fiyat opsiyonel: boşsa null gider.
     unitPrice: line.unitPrice === '' ? null : Number(line.unitPrice),
+    // Yalnızca teklif kaleminde anlamlı; ölçü adımı iskonto göndermez.
+    ...(Number(line.discountValue) > 0
+      ? {
+          discountType: line.discountType,
+          discountValue: Number(line.discountValue),
+        }
+      : {}),
   }
 }
