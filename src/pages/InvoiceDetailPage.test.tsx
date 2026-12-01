@@ -123,7 +123,7 @@ describe('InvoiceDetailPage', () => {
     vi.mocked(invoicesService.getById).mockResolvedValue(makeInvoice())
     const first = renderPage()
     expect(
-      await screen.findByRole('link', { name: 'Tahsilat al' }),
+      await screen.findByRole('button', { name: 'Tahsilat al' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'İptal' })).toBeInTheDocument()
     first.unmount()
@@ -140,7 +140,7 @@ describe('InvoiceDetailPage', () => {
       await screen.findByRole('button', { name: 'İptal' }),
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole('link', { name: 'Tahsilat al' }),
+      screen.queryByRole('button', { name: 'Tahsilat al' }),
     ).not.toBeInTheDocument()
   })
 

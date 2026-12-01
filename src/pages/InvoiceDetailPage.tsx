@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { AccountingTabs } from '@/components/accounting/AccountingTabs'
 import { InvoiceDocument } from '@/components/accounting/InvoiceDocument'
 import { InvoiceStatusChip } from '@/components/accounting/InvoiceStatusChip'
+import { PaymentDialog } from '@/components/accounting/PaymentDialog'
 import { DetailActions } from '@/components/DetailActions'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
@@ -74,6 +75,7 @@ function InvoiceDetail({
   const queryClient = useQueryClient()
   const [issueOpen, setIssueOpen] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
+  const [payOpen, setPayOpen] = useState(false)
 
   const paymentsQuery = useQuery({
     queryKey: ['payments', 'list', { customerId: invoice.customerId }],
@@ -151,12 +153,8 @@ function InvoiceDetail({
     actions = (
       <div className="flex flex-wrap gap-2">
         {canManage && invoice.remaining > 0 ? (
-          <Button asChild>
-            <Link
-              to={`/cari/tahsilat?customerId=${invoice.customerId}&invoiceId=${invoice.id}`}
-            >
-              {isSale ? 'Tahsilat al' : 'Ödeme yap'}
-            </Link>
+          <Button type="button" onClick={() => setPayOpen(true)}>
+            {isSale ? 'Tahsilat al' : 'Ödeme yap'}
           </Button>
         ) : null}
         {printButton}
@@ -268,6 +266,13 @@ function InvoiceDetail({
         </aside>
       </div>
 
+      <PaymentDialog
+        open={payOpen}
+        onOpenChange={setPayOpen}
+        direction={isSale ? 'tahsilat' : 'odeme'}
+        customer={{ id: invoice.customerId, name: invoice.party.name }}
+        invoiceId={invoice.id}
+      />
       <ConfirmDialog
         open={issueOpen}
         onOpenChange={setIssueOpen}
