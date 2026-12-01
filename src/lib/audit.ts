@@ -21,6 +21,9 @@ export const AUDIT_ENTITY_LABELS: Record<AuditEntity, string> = {
   user: 'Ekip',
   organization: 'Organizasyon',
   file: 'Dosya',
+  invoice: 'Fatura',
+  payment: 'Tahsilat/ödeme',
+  cash_account: 'Kasa/banka hesabı',
 }
 
 /** Silme ve durum degisikligi goz cikarmali; digerleri sakin kalsin. */
@@ -51,7 +54,11 @@ export function auditEntityPath(
     customer: '/cari',
     work_order: '/is-emirleri',
     stock: '/stok',
+    invoice: '/cari/faturalar',
+    cash_account: '/cari/kasa',
   }
+  // Tahsilatin detay sayfasi yok; liste acilir.
+  if (entity === 'payment') return '/cari/tahsilat'
 
   const prefix = base[entity]
   return prefix ? `${prefix}/${entityId}` : null

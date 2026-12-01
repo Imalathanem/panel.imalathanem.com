@@ -6,6 +6,8 @@ import { DetailActions } from '@/components/DetailActions'
 import { EntityAuditTrail } from '@/components/audit/EntityAuditTrail'
 import { FileAttachments } from '@/components/files/FileAttachments'
 import { AccountingTabs } from '@/components/accounting/AccountingTabs'
+import { InvoiceStatusChip } from '@/components/accounting/InvoiceStatusChip'
+import { PaymentDialog } from '@/components/accounting/PaymentDialog'
 import { PageHeader } from '@/components/PageHeader'
 import { EditAccountDialog } from '@/components/accounts/EditAccountDialog'
 import { AddTransactionDialog } from '@/components/accounts/AddTransactionDialog'
@@ -25,7 +27,10 @@ import {
   formatAccountBalance,
   formatDateTimeTr,
 } from '@/lib/accounts'
+import { isIssued } from '@/lib/invoice'
+import { formatKurus } from '@/lib/money'
 import { cn } from '@/lib/utils'
+import { invoicesService } from '@/services/invoices.service'
 import { accountsService } from '@/services/accounts.service'
 import { workOrdersService } from '@/services/work-orders.service'
 import {
@@ -39,6 +44,7 @@ export function AccountDetailPage() {
   const { id = '' } = useParams()
   const { profile } = useAuth()
   const [txnOpen, setTxnOpen] = useState(false)
+  const [payOpen, setPayOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const canManage = canManageAccounts(profile?.user.role)
 
@@ -72,6 +78,7 @@ export function AccountDetailPage() {
   }
 
   const item = detailQuery.data
+  const isSupplier = item.type === 'tedarikci'
   const tone = accountTone(item)
 
   return (
@@ -108,9 +115,29 @@ export function AccountDetailPage() {
             confirmDescription={`${item.name} silinecek. Geçmiş iş emirleri ve hareketler kayıtta kalır.`}
             primary={
               canManage ? (
-                <Button type="button" onClick={() => setTxnOpen(true)}>
-                  Hareket ekle
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setTxnOpen(true)}
+                  >
+                    Elle düzeltme
+                  </Button>
+                  <Button type="button" variant="outline" asChild>
+                    <Link
+                      to={`/cari/faturalar/yeni?${new URLSearchParams({
+                        customerId: item.id,
+                        customerName: item.name,
+                        ...(isSupplier ? { direction: 'alis' } : {}),
+                      })}`}
+                    >
+                      {isSupplier ? 'Alış faturası gir' : 'Fatura kes'}
+                    </Link>
+                  </Button>
+                  <Button type="button" onClick={() => setPayOpen(true)}>
+                    {isSupplier ? 'Ödeme yap' : 'Tahsilat al'}
+                  </Button>
+                </>
               ) : null
             }
           />
@@ -164,6 +191,8 @@ export function AccountDetailPage() {
         </section>
       </div>
 
+      {canManage ? <OpenInvoices customerId={item.id} /> : null}
+
       {item.type === 'musteri' ? (
         <CustomerWorkOrders customerId={item.id} />
       ) : null}
@@ -188,7 +217,65 @@ export function AccountDetailPage() {
         accountId={item.id}
         currency={item.currency}
       />
+      <PaymentDialog
+        open={payOpen}
+        onOpenChange={setPayOpen}
+        direction={isSupplier ? 'odeme' : 'tahsilat'}
+        customer={{ id: item.id, name: item.name }}
+      />
     </div>
+  )
+}
+
+/** Kesilmis ve kalan tutari olan faturalar. */
+function OpenInvoices({ customerId }: { customerId: string }) {
+  const query = useQuery({
+    queryKey: ['invoices', 'list', { customerId, pageSize: 50 }],
+    queryFn: () => invoicesService.list({ customerId, pageSize: 50 }),
+  })
+  const open = (query.data?.items ?? []).filter(
+    (invoice) => isIssued(invoice.status) && invoice.remaining > 0,
+  )
+
+  return (
+    <section className="rounded-lg border bg-card p-5">
+      <h2 className="mb-4 text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase">
+        Açık faturalar
+      </h2>
+      {query.isPending ? (
+        <Skeleton className="h-16 w-full" />
+      ) : open.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Açık fatura yok.</p>
+      ) : (
+        <ul className="divide-y divide-border/60">
+          {open.map((invoice) => (
+            <li key={invoice.id}>
+              <Link
+                to={`/cari/faturalar/${invoice.id}`}
+                className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm hover:bg-muted/40"
+              >
+                <span className="mono font-medium">{invoice.number}</span>
+                <span
+                  className={cn(
+                    'text-muted-foreground',
+                    invoice.overdue && 'text-destructive',
+                  )}
+                >
+                  Vade{' '}
+                  {invoice.dueDate
+                    ? new Date(invoice.dueDate).toLocaleDateString('tr-TR')
+                    : '—'}
+                </span>
+                <span className="mono">
+                  {formatKurus(invoice.remaining, invoice.currency)}
+                </span>
+                <InvoiceStatusChip invoice={invoice} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 

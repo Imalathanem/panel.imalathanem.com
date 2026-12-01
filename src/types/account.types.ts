@@ -11,12 +11,14 @@ export type Currency = (typeof CURRENCIES)[number]
 export const DEFAULT_CURRENCY: Currency = 'TRY'
 
 /** Form / API ile girilebilen hareket tipleri. */
-export const TRANSACTION_TYPES = ['tahsilat', 'odeme', 'fatura'] as const
+/** Elle duzeltme turleri; faturalar artik Faturalar ekranindan kesilir. */
+export const TRANSACTION_TYPES = ['tahsilat', 'odeme'] as const
 
 export type ManualTransactionType = (typeof TRANSACTION_TYPES)[number]
 
 export type TransactionType =
   | ManualTransactionType
+  | 'fatura'
   | 'iptal'
   | 'alis_faturasi'
   | 'iade_satis'

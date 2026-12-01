@@ -63,8 +63,8 @@ export function AddTransactionDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Hareket ekle"
-      description="Tahsilat, ödeme veya fatura kaydı."
+      title="Elle düzeltme"
+      description="Kasa hesabına bağlı olmayan elle düzeltme kaydı. Normal tahsilat için 'Tahsilat al'ı kullanın."
     >
       <form
         className="space-y-4"
@@ -119,7 +119,11 @@ export function AddTransactionDialog({
         />
         <FormError error={mutation.error} />
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             Vazgeç
           </Button>
           <Button type="submit" disabled={mutation.isPending}>
