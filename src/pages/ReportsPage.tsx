@@ -1,35 +1,35 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ClipboardList, Clock, Download, Wallet } from 'lucide-react'
+import {
+  AlertTriangle,
+  ClipboardList,
+  Clock,
+  Download,
+  Wallet,
+} from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
 import { QueryState } from '@/components/QueryState'
+import { CriticalStockTable } from '@/components/reports/CriticalStockTable'
 import { MonthlyBars } from '@/components/reports/MonthlyBars'
 import {
   StatusBreakdown,
   type StatusRow,
 } from '@/components/reports/StatusBreakdown'
+import { TopDebtorsTable } from '@/components/reports/TopDebtorsTable'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatTile } from '@/components/ui/stat-tile'
+import { formatNetBalances } from '@/lib/accounts'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { formatMoney, formatNetBalances } from '@/lib/accounts'
-import { PRODUCTION_STATUS_LABELS, PRODUCTION_STATUS_TONE } from '@/lib/production'
+  PRODUCTION_STATUS_LABELS,
+  PRODUCTION_STATUS_TONE,
+} from '@/lib/production'
 import { SHIPMENT_STATUS_LABELS, SHIPMENT_STATUS_TONE } from '@/lib/shipping'
-import { formatQuantity, STATUS_TONE, WORK_ORDER_STATUS_LABELS } from '@/lib/work-order'
+import { STATUS_TONE, WORK_ORDER_STATUS_LABELS } from '@/lib/work-order'
 import { reportsService } from '@/services/reports.service'
 import type { ReportSummary } from '@/types/report.types'
-import { STOCK_UNIT_LABELS } from '@/lib/stock'
-import type { StockUnit } from '@/types/stock.types'
 
 function toCsv(summary: ReportSummary): string {
   const lines = [
@@ -224,90 +224,14 @@ export function ReportsPage() {
                 <h2 className="mb-4 text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase">
                   Kritik stok
                 </h2>
-                {summary.stock.critical.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-muted-foreground">
-                    Kritik seviyede stok yok.
-                  </p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Malzeme</TableHead>
-                          <TableHead className="text-right">Mevcut</TableHead>
-                          <TableHead className="text-right">Kritik</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {summary.stock.critical.map((row) => (
-                          <TableRow key={row.id}>
-                            <TableCell>
-                              <Link
-                                to={`/stok/${row.id}`}
-                                className="text-brand-dark hover:underline"
-                              >
-                                {row.name}
-                              </Link>
-                              <span className="mono ml-2 text-xs text-muted-foreground">
-                                {row.code}
-                              </span>
-                            </TableCell>
-                            <TableCell className="mono text-right font-semibold text-destructive">
-                              {formatQuantity(row.quantity)}{' '}
-                              {STOCK_UNIT_LABELS[row.unit as StockUnit] ??
-                                row.unit}
-                            </TableCell>
-                            <TableCell className="mono text-right text-muted-foreground">
-                              {formatQuantity(row.minLevel)}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
+                <CriticalStockTable rows={summary.stock.critical} />
               </section>
 
               <section className="rounded-lg border border-border bg-card p-5">
                 <h2 className="mb-4 text-sm font-bold tracking-[0.1em] text-muted-foreground uppercase">
                   En yüksek alacaklar
                 </h2>
-                {summary.customers.topDebtors.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-muted-foreground">
-                    Açık alacak yok.
-                  </p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Cari</TableHead>
-                          <TableHead className="text-right">Bakiye</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {summary.customers.topDebtors.map((row) => (
-                          <TableRow key={row.id}>
-                            <TableCell>
-                              <Link
-                                to={`/cari/${row.id}`}
-                                className="text-brand-dark hover:underline"
-                              >
-                                {row.name}
-                              </Link>
-                              <span className="mono ml-2 text-xs text-muted-foreground">
-                                {row.code}
-                              </span>
-                            </TableCell>
-                            <TableCell className="mono text-right font-semibold">
-                              {formatMoney(row.balance, row.currency)}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
+                <TopDebtorsTable rows={summary.customers.topDebtors} />
               </section>
             </div>
           </div>

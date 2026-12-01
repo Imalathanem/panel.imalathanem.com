@@ -1,11 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, Package, Plus, Wallet } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { WorkOrderCard } from '@/components/work-orders/WorkOrderCard'
 import { PageHeader } from '@/components/PageHeader'
 import { QueryState } from '@/components/QueryState'
-import { ProcessRail } from '@/components/process/ProcessRail'
+import { UpcomingDueList } from '@/components/dashboard/UpcomingDueList'
+import { CriticalStockTable } from '@/components/reports/CriticalStockTable'
+import { StepLoad } from '@/components/reports/StepLoad'
+import { TopDebtorsTable } from '@/components/reports/TopDebtorsTable'
+import { WeeklyFlowBars } from '@/components/reports/WeeklyFlowBars'
 import { NewWorkOrderDialog } from '@/components/work-orders/NewWorkOrderDialog'
 import { Button } from '@/components/ui/button'
 import { Meter } from '@/components/ui/meter'
@@ -32,7 +36,6 @@ import {
 import { cn } from '@/lib/utils'
 import { reportsService } from '@/services/reports.service'
 import { workOrdersService } from '@/services/work-orders.service'
-import type { ProcessStep } from '@/lib/process'
 
 export function DashboardPage() {
   const { profile } = useAuth()
@@ -66,8 +69,7 @@ export function DashboardPage() {
     enabled: canSeeMoney,
   })
   const operations = operationsQuery.data
-
-  const stepCounts = buildStepCounts(processSteps, recentQuery.data ?? [])
+  const sectionSkeleton = <Skeleton className="h-40 w-full" />
 
   return (
     <div className="space-y-6">
@@ -136,17 +138,33 @@ export function DashboardPage() {
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <section className="rounded-lg border border-border bg-card p-5">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="font-semibold">Son iş emirleri</h2>
-            <Link
-              to="/is-emirleri"
-              className="text-sm font-medium text-brand-dark hover:underline"
-            >
-              Tümünü gör →
-            </Link>
-          </div>
+        <DashboardSection title="Haftalık iş akışı">
+          <QueryState query={operationsQuery} skeleton={sectionSkeleton}>
+            {(data) => <WeeklyFlowBars data={data.weekly} />}
+          </QueryState>
+        </DashboardSection>
 
+        <DashboardSection
+          title="Adımlarda bekleyen iş"
+          link={{ to: '/is-emirleri', label: 'İş emirleri →' }}
+        >
+          <QueryState query={operationsQuery} skeleton={sectionSkeleton}>
+            {(data) => <StepLoad steps={processSteps} counts={data.byStep} />}
+          </QueryState>
+        </DashboardSection>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <DashboardSection title="Yaklaşan terminler">
+          <QueryState query={operationsQuery} skeleton={sectionSkeleton}>
+            {(data) => <UpcomingDueList rows={data.upcoming} />}
+          </QueryState>
+        </DashboardSection>
+
+        <DashboardSection
+          title="Son iş emirleri"
+          link={{ to: '/is-emirleri', label: 'Tümünü gör →' }}
+        >
           <QueryState
             query={recentQuery}
             skeleton={
@@ -227,15 +245,31 @@ export function DashboardPage() {
               </>
             )}
           </QueryState>
-        </section>
+        </DashboardSection>
+      </div>
 
-        <section className="rounded-lg border border-border bg-card p-5">
-          <h2 className="mb-4 font-semibold">Süreciniz</h2>
-          <ProcessRail steps={processSteps} counts={stepCounts} />
-          <p className="mt-4 text-xs text-muted-foreground">
-            Sayaçlar son iş emirlerine göre yaklaşık dağılımdır.
-          </p>
-        </section>
+      <div className={cn('grid gap-6', canSeeMoney && 'lg:grid-cols-2')}>
+        <DashboardSection
+          title="Kritik stok"
+          link={{ to: '/stok', label: 'Stok →' }}
+        >
+          <QueryState query={operationsQuery} skeleton={sectionSkeleton}>
+            {(data) => <CriticalStockTable rows={data.critical} />}
+          </QueryState>
+        </DashboardSection>
+
+        {canSeeMoney ? (
+          <DashboardSection
+            title="En yüksek alacaklar"
+            link={{ to: '/cari', label: 'Cari →' }}
+          >
+            <QueryState query={summaryQuery} skeleton={sectionSkeleton}>
+              {(summary) => (
+                <TopDebtorsTable rows={summary.customers.topDebtors} />
+              )}
+            </QueryState>
+          </DashboardSection>
+        ) : null}
       </div>
 
       <NewWorkOrderDialog open={dialogOpen} onOpenChange={setDialogOpen} />
@@ -243,28 +277,29 @@ export function DashboardPage() {
   )
 }
 
-function buildStepCounts(
-  steps: ProcessStep[],
-  orders: { status: string; progress: number }[],
-): Partial<Record<ProcessStep, number>> {
-  if (steps.length === 0) return {}
-
-  const counts: Partial<Record<ProcessStep, number>> = {}
-  for (const step of steps) counts[step] = 0
-
-  for (const order of orders) {
-    if (order.status === 'tamamlandi') {
-      const last = steps[steps.length - 1]
-      if (last) counts[last] = (counts[last] ?? 0) + 1
-      continue
-    }
-    const index = Math.min(
-      Math.floor((order.progress / 100) * steps.length),
-      steps.length - 1,
-    )
-    const step = steps[Math.max(index, 0)]
-    if (step) counts[step] = (counts[step] ?? 0) + 1
-  }
-
-  return counts
+function DashboardSection({
+  title,
+  link,
+  children,
+}: {
+  title: string
+  link?: { to: string; label: string }
+  children: ReactNode
+}) {
+  return (
+    <section className="min-w-0 rounded-lg border border-border bg-card p-5">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="font-semibold">{title}</h2>
+        {link ? (
+          <Link
+            to={link.to}
+            className="text-sm font-medium text-brand-dark hover:underline"
+          >
+            {link.label}
+          </Link>
+        ) : null}
+      </div>
+      {children}
+    </section>
+  )
 }

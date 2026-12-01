@@ -1,6 +1,7 @@
 import type { Currency, CurrencyTotals } from '@/types/account.types'
 import type { ProductionStatus } from '@/types/production.types'
 import type { ShipmentStatus } from '@/types/shipping.types'
+import type { ProcessStep } from '@/lib/process'
 import type { WorkOrderStatus } from '@/types/work-order.types'
 
 export interface CountByKey<T extends string> {
@@ -71,4 +72,28 @@ export interface OperationsSummary {
   overdueWorkOrders: number
   criticalStock: number
   emptyStock: number
+  /** Açık işlerin şu an beklediği adım. */
+  byStep: CountByKey<ProcessStep>[]
+  /** Termini geçmiş ya da önümüzdeki 7 günde dolacak açık işler. */
+  upcoming: UpcomingWorkOrderRow[]
+  /** Son 8 hafta, eskiden yeniye. */
+  weekly: WeeklyFlow[]
+  critical: CriticalStockRow[]
+}
+
+export interface UpcomingWorkOrderRow {
+  id: string
+  code: string
+  title: string
+  customerName: string
+  dueDate: string
+  status: WorkOrderStatus
+  progress: number
+}
+
+export interface WeeklyFlow {
+  /** Haftanın pazartesisi, YYYY-MM-DD */
+  weekStart: string
+  created: number
+  completed: number
 }
