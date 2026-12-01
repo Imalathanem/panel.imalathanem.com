@@ -11,7 +11,9 @@ import type {
 
 export const stockService = {
   async list(params: StockListParams = {}): Promise<Paginated<StockItem>> {
-    const response = await apiClient.get<Paginated<StockItem>>('/stock', { params })
+    const response = await apiClient.get<Paginated<StockItem>>('/stock', {
+      params,
+    })
     return response.data
   },
 

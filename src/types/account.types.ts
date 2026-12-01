@@ -15,7 +15,13 @@ export const TRANSACTION_TYPES = ['tahsilat', 'odeme', 'fatura'] as const
 
 export type ManualTransactionType = (typeof TRANSACTION_TYPES)[number]
 
-export type TransactionType = ManualTransactionType | 'iptal'
+export type TransactionType =
+  | ManualTransactionType
+  | 'iptal'
+  | 'alis_faturasi'
+  | 'iade_satis'
+  | 'iade_alis'
+  | 'ters_kayit'
 
 export type CurrencyTotals = Partial<Record<Currency, number>>
 
@@ -39,6 +45,11 @@ export interface AccountParty {
   address: string
   /** VKN (10 hane) veya TC kimlik (11 hane). Zorunlu degil. */
   taxNumber: string
+  taxOffice: string
+  district: string
+  email: string
+  /** Varsayilan vade (gun) */
+  paymentTermDays: number | null
   balance: number
   createdAt: string
   updatedAt: string
@@ -72,6 +83,10 @@ export interface CreateAccountInput {
   city?: string
   address?: string
   taxNumber?: string
+  taxOffice?: string
+  district?: string
+  email?: string
+  paymentTermDays?: number | null
   note?: string | null
 }
 
@@ -89,5 +104,9 @@ export interface UpdateAccountInput {
   city?: string
   address?: string
   taxNumber?: string
+  taxOffice?: string
+  district?: string
+  email?: string
+  paymentTermDays?: number | null
   note?: string | null
 }

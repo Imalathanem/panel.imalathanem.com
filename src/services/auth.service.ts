@@ -1,13 +1,8 @@
 import { apiClient, clearAuthSession, setAuthSession } from '@/lib/api'
 import type { LoginFormValues, RegisterFormValues } from '@/schemas/auth.schema'
-import type {
-  AuthProfile,
-  AuthSession,
-  SessionInfo,
-} from '@/types/auth.types'
+import type { AuthProfile, AuthSession, SessionInfo } from '@/types/auth.types'
 
 type RegisterPayload = Omit<RegisterFormValues, 'confirmPassword'>
-
 
 export const authService = {
   async login(payload: LoginFormValues): Promise<AuthSession> {

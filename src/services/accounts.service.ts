@@ -11,9 +11,12 @@ import type {
 
 export const accountsService = {
   async list(params: AccountListParams = {}): Promise<Paginated<AccountParty>> {
-    const response = await apiClient.get<Paginated<AccountParty>>('/customers', {
-      params,
-    })
+    const response = await apiClient.get<Paginated<AccountParty>>(
+      '/customers',
+      {
+        params,
+      },
+    )
     return response.data
   },
 
@@ -32,10 +35,7 @@ export const accountsService = {
     return response.data
   },
 
-  async update(
-    id: string,
-    payload: UpdateAccountInput,
-  ): Promise<AccountParty> {
+  async update(id: string, payload: UpdateAccountInput): Promise<AccountParty> {
     const response = await apiClient.patch<AccountParty>(
       `/customers/${id}`,
       payload,

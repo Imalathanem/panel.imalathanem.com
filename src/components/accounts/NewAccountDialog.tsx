@@ -69,6 +69,10 @@ export function NewAccountDialog({
         city: payload.city ?? '',
         address: payload.address ?? '',
         taxNumber: payload.taxNumber ?? '',
+        taxOffice: payload.taxOffice ?? '',
+        district: payload.district ?? '',
+        email: payload.email ?? '',
+        paymentTermDays: payload.paymentTermDays ?? null,
         balance: 0,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -223,7 +227,11 @@ export function NewAccountDialog({
         />
         <FormError error={createMutation.error} />
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             Vazgeç
           </Button>
           <Button type="submit" disabled={createMutation.isPending}>

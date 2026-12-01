@@ -31,11 +31,13 @@ export const TRANSACTION_TYPE_LABELS: Record<TransactionType, string> = {
   odeme: 'Ödeme',
   fatura: 'Fatura',
   iptal: 'İptal',
+  alis_faturasi: 'Alış faturası',
+  iade_satis: 'Satış iadesi',
+  iade_alis: 'Alış iadesi',
+  ters_kayit: 'İptal',
 }
 
-export function accountTone(
-  party: Pick<AccountParty, 'balance'>,
-): AccountTone {
+export function accountTone(party: Pick<AccountParty, 'balance'>): AccountTone {
   if (party.balance > 0) return 'alacakli'
   if (party.balance < 0) return 'borclu'
   return 'dengede'
@@ -65,7 +67,9 @@ export function formatMoneyTr(value: number): string {
   return formatMoney(value, 'TRY')
 }
 
-export function formatAccountBalance(party: Pick<AccountParty, 'balance' | 'currency'>): string {
+export function formatAccountBalance(
+  party: Pick<AccountParty, 'balance' | 'currency'>,
+): string {
   return formatMoney(party.balance, party.currency)
 }
 
@@ -100,11 +104,18 @@ export function formatDateTimeTr(iso: string): string {
 }
 
 /** Pozitif bakiye = alacak. fatura/odeme +, tahsilat/iptal −. */
+const DECREASING_TYPES: readonly TransactionType[] = [
+  'tahsilat',
+  'iptal',
+  'alis_faturasi',
+  'iade_satis',
+]
+
+/** Pozitif bakiye = alacak. API'deki applyTransactionDelta ile ayni. */
 export function applyTransactionDelta(
   balance: number,
   type: TransactionType,
   amount: number,
 ): number {
-  if (type === 'tahsilat' || type === 'iptal') return balance - amount
-  return balance + amount
+  return DECREASING_TYPES.includes(type) ? balance - amount : balance + amount
 }
