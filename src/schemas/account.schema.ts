@@ -1,5 +1,9 @@
 import { z } from 'zod'
-import { ACCOUNT_TYPES, CURRENCIES, TRANSACTION_TYPES } from '@/types/account.types'
+import {
+  ACCOUNT_TYPES,
+  CURRENCIES,
+  TRANSACTION_TYPES,
+} from '@/types/account.types'
 
 /**
  * Zorunlu tek alan ad/unvan. Diger alanlar bos gecilebilir; VKN/TC girilirse
@@ -20,10 +24,41 @@ export const createAccountSchema = z.object({
     .trim()
     .regex(/^(|\d{10}|\d{11})$/, 'VKN 10, TC kimlik numarası 11 haneli olmalı')
     .optional(),
+  taxOffice: z
+    .string()
+    .trim()
+    .max(100, 'Vergi dairesi en fazla 100 karakter')
+    .optional(),
+  district: z.string().trim().max(100, 'İlçe en fazla 100 karakter').optional(),
+  email: z
+    .union([
+      z.literal(''),
+      z.string().trim().email('Geçerli bir e-posta girin'),
+    ])
+    .optional(),
+  // Bos alan null: coerce bos stringi 0 yapardi.
+  paymentTermDays: z
+    .union([
+      z.literal(''),
+      z.coerce
+        .number()
+        .int('Tam gün girin')
+        .min(0)
+        .max(365, 'En fazla 365 gün'),
+    ])
+    .optional()
+    .nullable(),
   note: z.string().trim().optional().nullable(),
 })
 
 export type CreateAccountFormValues = z.infer<typeof createAccountSchema>
+
+/** Bos vade alani API'ye null gider (coerce bos stringi 0 yapardi). */
+export function termDaysOf(
+  value: CreateAccountFormValues['paymentTermDays'],
+): number | null {
+  return value === '' || value === undefined ? null : value
+}
 
 export const addTransactionSchema = z.object({
   type: z.enum(TRANSACTION_TYPES),

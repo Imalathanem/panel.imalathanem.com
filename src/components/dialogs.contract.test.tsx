@@ -171,6 +171,10 @@ describe('oluşturma diyaloglarının gövde sözleşmesi', () => {
         'note',
         'phone',
         'taxNumber',
+        'taxOffice',
+        'district',
+        'email',
+        'paymentTermDays',
         'type',
       ].sort(),
     )

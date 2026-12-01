@@ -12,6 +12,7 @@ import { ACCOUNT_TYPE_LABELS, CURRENCY_LABELS } from '@/lib/accounts'
 import {
   updateAccountSchema,
   type UpdateAccountFormValues,
+  termDaysOf,
 } from '@/schemas/account.schema'
 import { accountsService } from '@/services/accounts.service'
 import type { AccountParty } from '@/types/account.types'
@@ -44,13 +45,21 @@ export function EditAccountDialog({
       city: account.city,
       address: account.address,
       taxNumber: account.taxNumber,
+      taxOffice: account.taxOffice ?? '',
+      district: account.district ?? '',
+      email: account.email ?? '',
+      paymentTermDays: account.paymentTermDays ?? null,
       note: account.note ?? '',
     },
   })
 
   const updateMutation = useMutation({
     mutationFn: (values: UpdateAccountFormValues) =>
-      accountsService.update(account.id, { ...values, note: values.note || null }),
+      accountsService.update(account.id, {
+        ...values,
+        paymentTermDays: termDaysOf(values.paymentTermDays),
+        note: values.note || null,
+      }),
     onSuccess: (updated) => {
       queryClient.setQueryData(['accounts', 'detail', account.id], updated)
       void queryClient.invalidateQueries({ queryKey: ['accounts'] })
@@ -184,6 +193,64 @@ export function EditAccountDialog({
           )}
         />
 
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Controller
+            name="taxOffice"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                value={field.value ?? ''}
+                id="acc-tax-office"
+                label="Vergi dairesi (opsiyonel)"
+                error={errors.taxOffice?.message}
+              />
+            )}
+          />
+          <Controller
+            name="district"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                value={field.value ?? ''}
+                id="acc-district"
+                label="İlçe (opsiyonel)"
+                error={errors.district?.message}
+              />
+            )}
+          />
+          <Controller
+            name="email"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                value={field.value ?? ''}
+                id="acc-email"
+                type="email"
+                label="E-posta (opsiyonel)"
+                error={errors.email?.message}
+              />
+            )}
+          />
+          <Controller
+            name="paymentTermDays"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                value={field.value ?? ''}
+                id="acc-payment-term"
+                type="number"
+                min={0}
+                max={365}
+                label="Varsayılan vade (gün)"
+                error={errors.paymentTermDays?.message}
+              />
+            )}
+          />
+        </div>
         <FormError error={updateMutation.error} />
 
         <div className="flex justify-end gap-2 pt-2">
