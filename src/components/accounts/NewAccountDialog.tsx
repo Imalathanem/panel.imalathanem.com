@@ -19,6 +19,7 @@ import { ACCOUNT_TYPE_LABELS, CURRENCY_LABELS } from '@/lib/accounts'
 import {
   createAccountSchema,
   type CreateAccountFormValues,
+  termDaysOf,
 } from '@/schemas/account.schema'
 import { accountsService } from '@/services/accounts.service'
 import type { AccountParty } from '@/types/account.types'
@@ -51,6 +52,10 @@ export function NewAccountDialog({
       city: '',
       address: '',
       taxNumber: '',
+      taxOffice: '',
+      district: '',
+      email: '',
+      paymentTermDays: null,
       note: '',
     },
   })
@@ -69,6 +74,10 @@ export function NewAccountDialog({
         city: payload.city ?? '',
         address: payload.address ?? '',
         taxNumber: payload.taxNumber ?? '',
+        taxOffice: payload.taxOffice ?? '',
+        district: payload.district ?? '',
+        email: payload.email ?? '',
+        paymentTermDays: payload.paymentTermDays ?? null,
         balance: 0,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -111,7 +120,11 @@ export function NewAccountDialog({
       <form
         className="space-y-4"
         onSubmit={handleSubmit((values) =>
-          createMutation.mutate({ ...values, note: values.note || null }),
+          createMutation.mutate({
+            ...values,
+            paymentTermDays: termDaysOf(values.paymentTermDays),
+            note: values.note || null,
+          }),
         )}
       >
         <Controller
@@ -221,9 +234,71 @@ export function NewAccountDialog({
             />
           )}
         />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Controller
+            name="taxOffice"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                value={field.value ?? ''}
+                id="acc-tax-office"
+                label="Vergi dairesi (opsiyonel)"
+                error={errors.taxOffice?.message}
+              />
+            )}
+          />
+          <Controller
+            name="district"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                value={field.value ?? ''}
+                id="acc-district"
+                label="İlçe (opsiyonel)"
+                error={errors.district?.message}
+              />
+            )}
+          />
+          <Controller
+            name="email"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                value={field.value ?? ''}
+                id="acc-email"
+                type="email"
+                label="E-posta (opsiyonel)"
+                error={errors.email?.message}
+              />
+            )}
+          />
+          <Controller
+            name="paymentTermDays"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                value={field.value ?? ''}
+                id="acc-payment-term"
+                type="number"
+                min={0}
+                max={365}
+                label="Varsayılan vade (gün)"
+                error={errors.paymentTermDays?.message}
+              />
+            )}
+          />
+        </div>
         <FormError error={createMutation.error} />
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             Vazgeç
           </Button>
           <Button type="submit" disabled={createMutation.isPending}>

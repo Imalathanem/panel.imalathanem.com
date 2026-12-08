@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Plus, Search, Wallet } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { AccountingTabs } from '@/components/accounting/AccountingTabs'
 import { PageHeader } from '@/components/PageHeader'
 import { Pagination } from '@/components/ui/pagination'
 import { QueryState } from '@/components/QueryState'
@@ -51,7 +52,11 @@ export function AccountsPage() {
 
   const params = useMemo(
     () => ({
-      page, search: debouncedSearch || undefined, tone, sort }),
+      page,
+      search: debouncedSearch || undefined,
+      tone,
+      sort,
+    }),
     [debouncedSearch, tone, sort, page],
   )
 
@@ -74,6 +79,7 @@ export function AccountsPage() {
 
   return (
     <div className="space-y-6">
+      <AccountingTabs />
       <PageHeader
         title="Cari"
         description="Müşteri ve tedarikçi bakiyeleri."

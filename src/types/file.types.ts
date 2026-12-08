@@ -11,11 +11,7 @@ export type AllowedContentType = (typeof ALLOWED_CONTENT_TYPES)[number]
 export const MAX_FILE_BYTES = 15 * 1024 * 1024
 
 export type FileOwnerEntity =
-  | 'work_order'
-  | 'production'
-  | 'shipment'
-  | 'customer'
-  | 'stock'
+  'work_order' | 'production' | 'shipment' | 'customer' | 'stock'
 
 export const FILE_PURPOSES = ['olcu'] as const
 

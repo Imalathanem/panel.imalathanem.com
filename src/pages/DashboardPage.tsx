@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, Package, Plus, Wallet } from 'lucide-react'
+import { AlertTriangle, Package, Plus, Receipt, Wallet } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { WorkOrderCard } from '@/components/work-orders/WorkOrderCard'
@@ -34,6 +34,7 @@ import {
   WORK_ORDER_STATUS_LABELS,
 } from '@/lib/work-order'
 import { cn } from '@/lib/utils'
+import { invoicesService } from '@/services/invoices.service'
 import { reportsService } from '@/services/reports.service'
 import { workOrdersService } from '@/services/work-orders.service'
 
@@ -66,6 +67,16 @@ export function DashboardPage() {
   const summaryQuery = useQuery({
     queryKey: ['reports', 'summary', {}],
     queryFn: () => reportsService.getSummary(),
+    enabled: canSeeMoney,
+  })
+  const overdueParams = {
+    paymentStatus: 'gecikmis',
+    direction: 'satis',
+    pageSize: 1,
+  } as const
+  const overdueInvoicesQuery = useQuery({
+    queryKey: ['invoices', 'list', overdueParams],
+    queryFn: () => invoicesService.list(overdueParams),
     enabled: canSeeMoney,
   })
   const operations = operationsQuery.data
@@ -110,7 +121,7 @@ export function DashboardPage() {
 
       {operations ? (
         <dl
-          className={`grid grid-cols-2 gap-3 ${canSeeMoney ? 'lg:grid-cols-3' : ''}`}
+          className={`grid grid-cols-2 gap-3 ${canSeeMoney ? 'lg:grid-cols-4' : ''}`}
         >
           <StatTile
             label="Geciken iş emri"
@@ -133,6 +144,19 @@ export function DashboardPage() {
               )}
               icon={Wallet}
             />
+          ) : null}
+          {canSeeMoney ? (
+            <Link
+              to="/cari/faturalar?paymentStatus=gecikmis"
+              className="rounded-lg transition-opacity hover:opacity-80"
+            >
+              <StatTile
+                label="Vadesi geçen fatura"
+                value={overdueInvoicesQuery.data?.total ?? 0}
+                icon={Receipt}
+                hint="Tahsil edilmemiş"
+              />
+            </Link>
           ) : null}
         </dl>
       ) : null}

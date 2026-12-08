@@ -14,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { BillingSettingsCard } from '@/components/settings/BillingSettingsCard'
 import { useAuth } from '@/hooks/useAuth'
 import { ROLE_LABELS, STEP_TO_ROLES, type ProcessStep } from '@/lib/process'
 import {
@@ -112,9 +113,7 @@ export function SettingsPage() {
             <p className="text-[0.6875rem] font-bold tracking-[0.1em] text-muted-foreground uppercase">
               Ad
             </p>
-            <p className="mt-0.5 font-medium">
-              {organization?.name ?? '—'}
-            </p>
+            <p className="mt-0.5 font-medium">{organization?.name ?? '—'}</p>
           </div>
           <div>
             <p className="text-[0.6875rem] font-bold tracking-[0.1em] text-muted-foreground uppercase">
@@ -193,6 +192,8 @@ export function SettingsPage() {
           </form>
         </CardContent>
       </Card>
+
+      <BillingSettingsCard />
     </div>
   )
 }

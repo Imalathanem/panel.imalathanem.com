@@ -1,8 +1,4 @@
-export const SHIPMENT_STATUSES = [
-  'hazirlaniyor',
-  'yolda',
-  'teslim',
-] as const
+export const SHIPMENT_STATUSES = ['hazirlaniyor', 'yolda', 'teslim'] as const
 
 export type ShipmentStatus = (typeof SHIPMENT_STATUSES)[number]
 

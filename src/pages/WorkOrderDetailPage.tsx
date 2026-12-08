@@ -222,15 +222,13 @@ function DetailBody({
           </span>
         }
         /* Urun acilista girilmemis olabilir; yoksa ayrac da gorunmemeli. */
-        description={
-          [
-            order.title ? order.code : null,
-            order.customerName,
-            order.productName || null,
-          ]
-            .filter(Boolean)
-            .join(' · ')
-        }
+        description={[
+          order.title ? order.code : null,
+          order.customerName,
+          order.productName || null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
         actions={
           <DetailActions
             canEdit={canEdit}
@@ -374,7 +372,10 @@ function DetailBody({
         </section>
       </div>
 
-      <WorkOrderAccountingPanel customerId={order.customerId} />
+      <WorkOrderAccountingPanel
+        customerId={order.customerId}
+        workOrderId={order.id}
+      />
 
       <FileAttachments
         ownerEntity="work_order"

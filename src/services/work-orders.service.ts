@@ -54,10 +54,7 @@ export const workOrdersService = {
     return response.data
   },
 
-  async update(
-    id: string,
-    payload: UpdateWorkOrderInput,
-  ): Promise<WorkOrder> {
+  async update(id: string, payload: UpdateWorkOrderInput): Promise<WorkOrder> {
     const response = await apiClient.patch<WorkOrder>(
       `/work-orders/${id}`,
       payload,
@@ -157,10 +154,7 @@ export const workOrdersService = {
     return response.data
   },
 
-  async updateStatus(
-    id: string,
-    status: WorkOrderStatus,
-  ): Promise<WorkOrder> {
+  async updateStatus(id: string, status: WorkOrderStatus): Promise<WorkOrder> {
     const response = await apiClient.patch<WorkOrder>(
       `/work-orders/${id}/status`,
       { status },

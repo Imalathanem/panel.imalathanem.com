@@ -7,6 +7,20 @@ export interface Organization {
   processSteps: ProcessStep[] | null
   processConfiguredAt: string | null
   availableRoles: MemberRole[]
+  billing: OrganizationBilling | null
+}
+
+export interface OrganizationBilling {
+  legalName: string
+  taxNumber: string
+  taxOffice: string
+  address: string
+  district: string
+  city: string
+  phone: string
+  email: string
+  iban: string | null
+  invoiceSeries: string
 }
 
 export interface User {
