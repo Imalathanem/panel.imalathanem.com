@@ -117,10 +117,13 @@ function RouteFallback() {
   )
 }
 
+const OpsPage = lazy(() => import('@/pages/OpsPage'))
+
 function App() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
+        <Route path="/ops" element={<OpsPage />} />
         <Route element={<GuestRoute />}>
           <Route path="/giris" element={<LoginPage />} />
           <Route path="/kayit" element={<RegisterPage />} />
