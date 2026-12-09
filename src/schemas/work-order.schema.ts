@@ -18,8 +18,8 @@ export const createWorkOrderSchema = z.object({
     .trim()
     .min(2, 'Başlık en az 2 karakter olmalı')
     .max(200, 'Başlık en fazla 200 karakter'),
-  customerId: z.string().min(1, 'Müşteri seçin'),
-  customerName: z.string().trim().min(2, 'Müşteri seçin'),
+  customerId: z.string(),
+  customerName: z.string().trim().min(2, 'Müşteri adını girin'),
 })
 
 export type CreateWorkOrderFormValues = z.infer<typeof createWorkOrderSchema>
@@ -41,8 +41,8 @@ export const updateWorkOrderSchema = z.object({
       .min(2, 'Başlık en az 2 karakter olmalı')
       .max(200, 'Başlık en fazla 200 karakter'),
   ]),
-  customerId: z.string().min(1, 'Müşteri seçin'),
-  customerName: z.string().trim().min(2, 'Müşteri seçin'),
+  customerId: z.string(),
+  customerName: z.string().trim().min(2, 'Müşteri adını girin'),
   productId: z.string().optional(),
   productName: z.union([
     z.literal(''),

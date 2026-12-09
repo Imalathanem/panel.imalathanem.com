@@ -1,3 +1,14 @@
+import { FormError } from '@/components/FormError'
+import { Dialog } from '@/components/ui/dialog'
+import { RoleEditorDialog } from '@/components/team/RoleEditorDialog'
+import { RolePicker } from '@/components/team/RolePicker'
+import {
+  roleAssignment,
+  rolesQueryKey,
+  rolesService,
+  type CustomRole,
+} from '@/services/roles.service'
+import type { User } from '@/types/auth.types'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
@@ -8,23 +19,11 @@ import { AddMemberDialog } from '@/components/team/AddMemberDialog'
 import { SetMemberPasswordDialog } from '@/components/team/SetMemberPasswordDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusChip } from '@/components/ui/status-chip'
 import { useAuth } from '@/hooks/useAuth'
-import {
-  PROCESS_STEP_LABELS,
-  PROCESS_STEPS,
-  ROLE_LABELS,
-  STEP_TO_ROLES,
-  type MemberRole,
-} from '@/lib/process'
+import { ROLE_LABELS, type MemberRole } from '@/lib/process'
 import { usersService } from '@/services/users.service'
 
 function initials(name: string): string {
@@ -40,6 +39,16 @@ export function TeamPage() {
   const { profile } = useAuth()
   const queryClient = useQueryClient()
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [roleEditor, setRoleEditor] = useState<CustomRole | 'new' | null>(null)
+  const [assignment, setAssignment] = useState<{
+    user: User
+    roleId: string
+  } | null>(null)
+  const catalogQuery = useQuery({
+    queryKey: rolesQueryKey,
+    queryFn: rolesService.list,
+  })
+  const catalog = catalogQuery.data
   const [passwordMember, setPasswordMember] = useState<{
     id: string
     name: string
@@ -47,7 +56,22 @@ export function TeamPage() {
 
   const organization = profile?.organization
   const availableRoles = organization?.availableRoles ?? []
-  const processSteps = organization?.processSteps ?? []
+  const roles = catalog
+    ? [
+        ...catalog.presets.filter((preset) =>
+          availableRoles.some((role) => role === preset.id),
+        ),
+        ...catalog.roles,
+      ]
+    : []
+  const changeRole = useMutation({
+    mutationFn: ({ user, roleId }: { user: User; roleId: string }) =>
+      usersService.update(user.id, roleAssignment(roleId)),
+    onSuccess: () => {
+      setAssignment(null)
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
+  })
 
   const usersQuery = useQuery({
     queryKey: ['users'],
@@ -76,7 +100,7 @@ export function TeamPage() {
           <Button
             type="button"
             onClick={() => setDialogOpen(true)}
-            disabled={availableRoles.length === 0}
+            disabled={!catalog || !organization?.processSteps?.length}
           >
             <UserPlus className="mr-1.5 size-4" aria-hidden="true" />
             Üye ekle
@@ -84,7 +108,7 @@ export function TeamPage() {
         }
       />
 
-      {availableRoles.length === 0 ? (
+      {!organization?.processSteps?.length ? (
         <p className="text-sm text-muted-foreground">
           Üye eklemek için önce{' '}
           <Link to="/ayarlar" className="font-medium text-brand-dark underline">
@@ -94,33 +118,79 @@ export function TeamPage() {
         </p>
       ) : null}
 
+      <FormError error={statusMutation.error} />
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
         <Card>
           <CardHeader>
-            <CardTitle>Süreç ve roller</CardTitle>
-            <CardDescription>
-              Seçtiğiniz adımlara göre açılabilecek roller.
-            </CardDescription>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle>Roller</CardTitle>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!catalog}
+                onClick={() => setRoleEditor('new')}
+              >
+                Yeni rol oluştur
+              </Button>
+            </div>
           </CardHeader>
-          <CardContent className="space-y-3">
-            {PROCESS_STEPS.map((step) => {
-              const enabled = processSteps.includes(step)
-              const roles = STEP_TO_ROLES[step]
-
-              return (
-                <div
-                  key={step}
-                  className={`rounded-lg border p-3 ${enabled ? '' : 'opacity-40'}`}
-                >
-                  <p className="font-medium">{PROCESS_STEP_LABELS[step]}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {enabled
-                      ? `Rol: ${roles.map((role) => ROLE_LABELS[role]).join(', ')}`
-                      : 'Seçili değil'}
-                  </p>
+          <CardContent>
+            <QueryState
+              query={catalogQuery}
+              skeleton={<Skeleton className="h-24 w-full" />}
+            >
+              {(data) => (
+                <div className="space-y-3">
+                  {[
+                    {
+                      label: 'Hazır roller',
+                      items: data.presets,
+                      editable: false,
+                    },
+                    { label: 'Özel roller', items: data.roles, editable: true },
+                  ].map(({ label, items, editable }) => (
+                    <section key={label}>
+                      <h3 className="mb-2 text-sm font-medium">{label}</h3>
+                      {items.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                          Henüz özel rol yok.
+                        </p>
+                      ) : null}
+                      <ul className="space-y-2">
+                        {items.map((role) => (
+                          <li
+                            key={role.id}
+                            className="flex items-center justify-between gap-2 rounded-lg border p-3"
+                          >
+                            <div>
+                              <p className="font-medium">{role.name}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {role.permissions.length} yetki
+                              </p>
+                            </div>
+                            {editable ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  const custom = data.roles.find(
+                                    ({ id }) => id === role.id,
+                                  )
+                                  if (custom) setRoleEditor(custom)
+                                }}
+                              >
+                                Düzenle
+                              </Button>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
                 </div>
-              )
-            })}
+              )}
+            </QueryState>
           </CardContent>
         </Card>
 
@@ -148,6 +218,7 @@ export function TeamPage() {
                   {users.map((user) => {
                     const roleStillValid =
                       user.role === 'owner' ||
+                      (user.role === 'custom' && Boolean(user.roleName)) ||
                       availableRoles.includes(user.role as MemberRole)
 
                     return (
@@ -169,7 +240,7 @@ export function TeamPage() {
                             </p>
                             <div className="mt-1.5 flex flex-wrap items-center gap-2">
                               <Badge variant="secondary">
-                                {ROLE_LABELS[user.role]}
+                                {user.roleName ?? ROLE_LABELS[user.role]}
                               </Badge>
                               <StatusChip
                                 tone={user.status === 'active' ? 'ok' : 'wait'}
@@ -186,6 +257,23 @@ export function TeamPage() {
                         </div>
                         {user.role !== 'owner' ? (
                           <div className="flex flex-wrap gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={!roles.length}
+                              onClick={() => {
+                                changeRole.reset()
+                                const current = user.roleId ?? user.role
+                                setAssignment({
+                                  user,
+                                  roleId: roles.some(({ id }) => id === current)
+                                    ? current
+                                    : '',
+                                })
+                              }}
+                            >
+                              Rolü değiştir
+                            </Button>
                             <Button
                               variant="outline"
                               size="sm"
@@ -235,11 +323,53 @@ export function TeamPage() {
         }}
       />
 
-      <AddMemberDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        availableRoles={availableRoles}
-      />
+      {catalog ? (
+        <AddMemberDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          catalog={catalog}
+          roles={roles}
+        />
+      ) : null}
+      {catalog && roleEditor ? (
+        <RoleEditorDialog
+          catalog={catalog}
+          role={roleEditor === 'new' ? undefined : roleEditor}
+          onClose={() => setRoleEditor(null)}
+        />
+      ) : null}
+      {catalog && assignment ? (
+        <Dialog
+          open
+          title="Üye rolünü değiştir"
+          description={assignment.user.name}
+          onOpenChange={(open) => {
+            if (!open && !changeRole.isPending) setAssignment(null)
+          }}
+        >
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (assignment.roleId) changeRole.mutate(assignment)
+            }}
+          >
+            <RolePicker
+              catalog={catalog}
+              roles={roles}
+              value={assignment.roleId}
+              onChange={(roleId) => setAssignment({ ...assignment, roleId })}
+            />
+            <FormError error={changeRole.error} />
+            <Button
+              type="submit"
+              disabled={!assignment.roleId || changeRole.isPending}
+            >
+              {changeRole.isPending ? 'Kaydediliyor…' : 'Rolü kaydet'}
+            </Button>
+          </form>
+        </Dialog>
+      ) : null}
     </div>
   )
 }

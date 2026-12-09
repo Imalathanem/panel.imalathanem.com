@@ -20,7 +20,7 @@ interface EntityAuditTrailProps {
  */
 export function EntityAuditTrail({ entity, entityId }: EntityAuditTrailProps) {
   const { profile } = useAuth()
-  const canSee = canManageTeam(profile?.user.role)
+  const canSee = canManageTeam(profile?.user)
 
   const trailQuery = useQuery({
     queryKey: ['audit', 'entity', entity, entityId],

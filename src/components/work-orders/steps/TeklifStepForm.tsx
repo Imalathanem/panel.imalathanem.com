@@ -1,5 +1,5 @@
 import { useAuth } from '@/hooks/useAuth'
-import { canManageQuotes } from '@/lib/permissions'
+import { canManageQuotes, canViewQuotes } from '@/lib/permissions'
 import { QuoteManagement } from '@/components/work-orders/QuoteManagement'
 import type { StepFormProps } from './step-form.types'
 
@@ -9,7 +9,9 @@ import type { StepFormProps } from './step-form.types'
  */
 export function TeklifStepForm({ formId, order, onSave }: StepFormProps) {
   const { profile } = useAuth()
-  const canManage = canManageQuotes(profile?.user.role)
+  const canManage = canManageQuotes(profile?.user)
+
+  if (!canViewQuotes(profile?.user)) return null
 
   return (
     <div className="space-y-4">

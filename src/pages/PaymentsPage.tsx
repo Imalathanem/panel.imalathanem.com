@@ -1,3 +1,5 @@
+import { useAuth } from '@/hooks/useAuth'
+import { canManageAccounts } from '@/lib/permissions'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { HandCoins } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -35,6 +37,8 @@ import type {
 } from '@/types/payment.types'
 
 export function PaymentsPage() {
+  const { profile } = useAuth()
+  const canManage = canManageAccounts(profile?.user)
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const [dialog, setDialog] = useState<PaymentDirection | null>(null)
@@ -93,12 +97,14 @@ export function PaymentsPage() {
         title="Tahsilat / Ödeme"
         description="Kasa ve bankaya giren, çıkan paralar."
         actions={
-          <>
-            <Button variant="outline" onClick={() => setDialog('odeme')}>
-              Ödeme yap
-            </Button>
-            <Button onClick={() => setDialog('tahsilat')}>Tahsilat al</Button>
-          </>
+          canManage ? (
+            <>
+              <Button variant="outline" onClick={() => setDialog('odeme')}>
+                Ödeme yap
+              </Button>
+              <Button onClick={() => setDialog('tahsilat')}>Tahsilat al</Button>
+            </>
+          ) : null
         }
       />
 
@@ -143,7 +149,11 @@ export function PaymentsPage() {
             icon={HandCoins}
             title="Henüz tahsilat ya da ödeme yok"
             action={
-              <Button onClick={() => setDialog('tahsilat')}>Tahsilat al</Button>
+              canManage ? (
+                <Button onClick={() => setDialog('tahsilat')}>
+                  Tahsilat al
+                </Button>
+              ) : null
             }
           />
         }
@@ -198,20 +208,22 @@ export function PaymentsPage() {
                           <span className="flex flex-wrap items-center gap-2 text-sm">
                             Avans{' '}
                             {formatKurus(payment.unallocated, payment.currency)}
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setAllocating(payment)}
-                            >
-                              Faturaya bağla
-                            </Button>
+                            {canManage ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setAllocating(payment)}
+                              >
+                                Faturaya bağla
+                              </Button>
+                            ) : null}
                           </span>
                         ) : null}
                       </TableCell>
                       <TableCell className="text-right">
                         {reversed ? (
                           <span className="text-xs no-underline">İptal</span>
-                        ) : (
+                        ) : canManage ? (
                           <Button
                             size="sm"
                             variant="ghost"
@@ -219,7 +231,7 @@ export function PaymentsPage() {
                           >
                             İptal et
                           </Button>
-                        )}
+                        ) : null}
                       </TableCell>
                     </TableRow>
                   )

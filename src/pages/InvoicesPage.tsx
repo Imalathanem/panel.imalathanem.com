@@ -1,3 +1,5 @@
+import { useAuth } from '@/hooks/useAuth'
+import { canManageAccounts } from '@/lib/permissions'
 import { useQuery } from '@tanstack/react-query'
 import { FileText, Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -36,6 +38,8 @@ const formatDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('tr-TR') : '—'
 
 export function InvoicesPage() {
+  const { profile } = useAuth()
+  const canManage = canManageAccounts(profile?.user)
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [search, setSearch] = useState(searchParams.get('search') ?? '')
@@ -84,19 +88,21 @@ export function InvoicesPage() {
         title="Faturalar"
         description="Kestiğiniz ve aldığınız faturalar, ödeme durumlarıyla."
         actions={
-          <>
-            <Button asChild variant="outline">
-              <Link to="/cari/faturalar/yeni?direction=alis">
-                Alış faturası gir
-              </Link>
-            </Button>
-            <Button asChild>
-              <Link to="/cari/faturalar/yeni">
-                <Plus className="mr-1.5 size-4" aria-hidden="true" />
-                Yeni satış faturası
-              </Link>
-            </Button>
-          </>
+          canManage ? (
+            <>
+              <Button asChild variant="outline">
+                <Link to="/cari/faturalar/yeni?direction=alis">
+                  Alış faturası gir
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link to="/cari/faturalar/yeni">
+                  <Plus className="mr-1.5 size-4" aria-hidden="true" />
+                  Yeni satış faturası
+                </Link>
+              </Button>
+            </>
+          ) : null
         }
       />
 
@@ -171,11 +177,11 @@ export function InvoicesPage() {
                 >
                   Filtreleri temizle
                 </Button>
-              ) : (
+              ) : canManage ? (
                 <Button asChild>
                   <Link to="/cari/faturalar/yeni">İlk faturayı kes</Link>
                 </Button>
-              )
+              ) : null
             }
           />
         }

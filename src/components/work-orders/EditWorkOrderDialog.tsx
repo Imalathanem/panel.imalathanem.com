@@ -1,3 +1,5 @@
+import { useAuth } from '@/hooks/useAuth'
+import { canViewAccounts, canViewStock } from '@/lib/permissions'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -39,6 +41,10 @@ export function EditWorkOrderDialog({
   onOpenChange,
   order,
 }: EditWorkOrderDialogProps) {
+  const { profile } = useAuth()
+  const canPickCustomer =
+    profile?.user.role !== 'custom' || canViewAccounts(profile.user)
+  const canPickProduct = canViewStock(profile?.user)
   const queryClient = useQueryClient()
   const [pickedUnits, setPickedUnits] = useState<StockUnit[] | null>(null)
 
@@ -49,7 +55,7 @@ export function EditWorkOrderDialog({
   const productQuery = useQuery({
     queryKey: ['stock', 'detail', order.productId],
     queryFn: () => stockService.getById(order.productId as string),
-    enabled: open && Boolean(order.productId),
+    enabled: canPickProduct && open && Boolean(order.productId),
   })
 
   const productUnits =
@@ -67,7 +73,17 @@ export function EditWorkOrderDialog({
     getValues,
     formState: { errors },
   } = useForm<UpdateWorkOrderFormValues>({
-    resolver: zodResolver(updateWorkOrderSchema),
+    resolver: zodResolver(
+      updateWorkOrderSchema.superRefine((values, context) => {
+        if (canPickCustomer && !values.customerId) {
+          context.addIssue({
+            code: 'custom',
+            path: ['customerId'],
+            message: 'Müşteri seçin',
+          })
+        }
+      }),
+    ),
     defaultValues: {
       title: order.title ?? '',
       // Serbest metinle acilmis eski kayitlarda cari bagi yok; secim zorunlu olur.
@@ -89,11 +105,18 @@ export function EditWorkOrderDialog({
       workOrdersService.update(order.id, {
         // Bos baslik "henuz girilmedi" demek; istekten cikarilir.
         title: values.title || undefined,
-        customerId: values.customerId,
-        productId: values.productId || undefined,
+        customerId: canPickCustomer ? values.customerId : undefined,
+        customerName:
+          !canPickCustomer && !order.customerId
+            ? values.customerName
+            : undefined,
+        productId: canPickProduct ? values.productId || undefined : undefined,
         // Ürün ve termin açılışta boş kalabilir. Boş değer "henüz girilmedi"
         // demek; null "temizle" demek olacağı için alan istekten çıkarılır.
-        productName: values.productName || undefined,
+        productName:
+          canPickProduct || !order.productId
+            ? values.productName || undefined
+            : undefined,
         // Boş bırakmak alanı temizler: null gönderilir, eski değer kalmaz.
         quantity: values.quantity === '' ? null : values.quantity,
         unit: values.unit === '' ? null : values.unit,
@@ -134,69 +157,105 @@ export function EditWorkOrderDialog({
             />
           )}
         />
-        <Controller
-          name="customerId"
-          control={control}
-          render={({ field }) => (
-            <CustomerPicker
-              id="edit-wo-customer"
-              value={
-                field.value
-                  ? { id: field.value, name: getValues('customerName') }
-                  : null
-              }
-              onChange={(customer) => {
-                field.onChange(customer?.id ?? '')
-                setValue('customerName', customer?.name ?? '', {
-                  shouldValidate: true,
-                })
-              }}
-              error={errors.customerId?.message ?? errors.customerName?.message}
-            />
-          )}
-        />
-        <Controller
-          name="productId"
-          control={control}
-          render={({ field }) => (
-            <ProductPicker
-              id="edit-wo-product"
-              value={
-                field.value
-                  ? {
-                      id: field.value,
-                      name: getValues('productName'),
-                      units: productUnits ?? [],
-                      unitPrices: {},
-                    }
-                  : null
-              }
-              onChange={(product) => {
-                field.onChange(product?.id ?? '')
-                setValue('productName', product?.name ?? '', {
-                  shouldValidate: true,
-                })
-                setPickedUnits(product?.units ?? null)
-
-                // Seçili birim yeni üründe tanımlı değilse ilk geçerli birime
-                // kay; henüz birim girilmediyse boş kalsın.
-                const units = product?.units ?? []
-                const current = getValues('unit')
-                if (current && units.length > 0 && !units.includes(current)) {
-                  setValue('unit', units[0] as WorkOrderUnit, {
+        {canPickCustomer ? (
+          <Controller
+            name="customerId"
+            control={control}
+            render={({ field }) => (
+              <CustomerPicker
+                id="edit-wo-customer"
+                value={
+                  field.value
+                    ? { id: field.value, name: getValues('customerName') }
+                    : null
+                }
+                onChange={(customer) => {
+                  field.onChange(customer?.id ?? '')
+                  setValue('customerName', customer?.name ?? '', {
                     shouldValidate: true,
                   })
+                }}
+                error={
+                  errors.customerId?.message ?? errors.customerName?.message
                 }
-              }}
-              legacyName={
-                !order.productId && order.productName
-                  ? order.productName
-                  : undefined
-              }
-              error={errors.productId?.message ?? errors.productName?.message}
-            />
-          )}
-        />
+              />
+            )}
+          />
+        ) : (
+          <Controller
+            name="customerName"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                id="work-customer-name"
+                label="Müşteri adı"
+                readOnly={Boolean(order.customerId)}
+                error={errors.customerName?.message}
+              />
+            )}
+          />
+        )}
+
+        {canPickProduct ? (
+          <Controller
+            name="productId"
+            control={control}
+            render={({ field }) => (
+              <ProductPicker
+                id="edit-wo-product"
+                value={
+                  field.value
+                    ? {
+                        id: field.value,
+                        name: getValues('productName'),
+                        units: productUnits ?? [],
+                        unitPrices: {},
+                      }
+                    : null
+                }
+                onChange={(product) => {
+                  field.onChange(product?.id ?? '')
+                  setValue('productName', product?.name ?? '', {
+                    shouldValidate: true,
+                  })
+                  setPickedUnits(product?.units ?? null)
+
+                  // Seçili birim yeni üründe tanımlı değilse ilk geçerli birime
+                  // kay; henüz birim girilmediyse boş kalsın.
+                  const units = product?.units ?? []
+                  const current = getValues('unit')
+                  if (current && units.length > 0 && !units.includes(current)) {
+                    setValue('unit', units[0] as WorkOrderUnit, {
+                      shouldValidate: true,
+                    })
+                  }
+                }}
+                legacyName={
+                  !order.productId && order.productName
+                    ? order.productName
+                    : undefined
+                }
+                error={errors.productId?.message ?? errors.productName?.message}
+              />
+            )}
+          />
+        ) : (
+          <Controller
+            name="productName"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                id="work-product-name"
+                label="Ürün adı"
+                readOnly={Boolean(order.productId)}
+                error={errors.productName?.message}
+              />
+            )}
+          />
+        )}
+
         <div className="grid gap-4 sm:grid-cols-2">
           <Controller
             name="quantity"

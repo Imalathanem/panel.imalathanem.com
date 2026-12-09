@@ -74,7 +74,7 @@ export function AccountsPage() {
     queryFn: () => accountsService.list(params),
   })
 
-  const canManage = canManageAccounts(profile?.user.role)
+  const canManage = canManageAccounts(profile?.user)
   const hasFilters = tone !== 'hepsi' || debouncedSearch.trim().length > 0
 
   return (

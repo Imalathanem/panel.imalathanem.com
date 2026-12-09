@@ -22,6 +22,8 @@ import { StatusChip } from '@/components/ui/status-chip'
 import { useAuth } from '@/hooks/useAuth'
 import {
   canAdvanceWorkOrder,
+  canAddWorkNote,
+  canViewQuotes,
   canCreateWorkOrder,
   canManageQuotes,
   canManageTeam,
@@ -96,10 +98,12 @@ export function WorkOrderDetailPage() {
       key={detailQuery.data.id}
       order={detailQuery.data}
       processSteps={processSteps}
-      canEdit={canCreateWorkOrder(profile?.user.role)}
-      canManageQuotes={canManageQuotes(profile?.user.role)}
-      canDelete={canManageTeam(profile?.user.role)}
-      canAdvance={canAdvanceWorkOrder(profile?.user.role)}
+      canEdit={canCreateWorkOrder(profile?.user)}
+      canNote={canAddWorkNote(profile?.user)}
+      canSeeQuotes={canViewQuotes(profile?.user)}
+      canManageQuotes={canManageQuotes(profile?.user)}
+      canDelete={canManageTeam(profile?.user)}
+      canAdvance={canAdvanceWorkOrder(profile?.user)}
       advancing={advanceMutation.isPending}
       onAdvance={() => {
         const next = nextStatus(detailQuery.data.status)
@@ -113,6 +117,8 @@ function DetailBody({
   order,
   processSteps,
   canEdit,
+  canNote,
+  canSeeQuotes,
   canManageQuotes: canQuote,
   canDelete,
   canAdvance,
@@ -122,6 +128,8 @@ function DetailBody({
   order: WorkOrder
   processSteps: ProcessStep[]
   canEdit: boolean
+  canNote: boolean
+  canSeeQuotes: boolean
   canManageQuotes: boolean
   canDelete: boolean
   canAdvance: boolean
@@ -191,7 +199,9 @@ function DetailBody({
       )}
       {!processDone && position.currentStep === 'teklif' ? (
         <div className="mt-5 border-t border-border pt-5">
-          <QuoteManagement order={order} canManage={canQuote} />
+          {canSeeQuotes ? (
+            <QuoteManagement order={order} canManage={canQuote} />
+          ) : null}
         </div>
       ) : null}
     </section>
@@ -352,7 +362,7 @@ function DetailBody({
             Hareketler
           </h2>
 
-          <AddNoteForm workOrderId={order.id} />
+          {canNote ? <AddNoteForm workOrderId={order.id} /> : null}
 
           <ul className="space-y-3">
             {order.activity.map((item) => (

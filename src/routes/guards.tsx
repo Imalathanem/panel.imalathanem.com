@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { getAccessToken, hasSessionHint } from '@/lib/api'
-import type { UserRole } from '@/lib/process'
+import type { User } from '@/types/auth.types'
+import { canManageTeam } from '@/lib/permissions'
 import { authService } from '@/services/auth.service'
 
 /** Bellekte token ya da onceki oturum ipucu varsa sunucuya sormaya deger. */
@@ -85,27 +86,18 @@ export function ProtectedRoute() {
 }
 
 export function OwnerRoute() {
-  return <RoleRoute roles={['owner']} />
+  return <PermissionRoute allow={canManageTeam} />
 }
 
-/** Rolü listede olmayan kullanıcıyı panele döndürür; sunucu kuralının aynası. */
-export function RoleRoute({ roles }: { roles: UserRole[] }) {
+export function PermissionRoute({ allow }: { allow: (user: User) => boolean }) {
   const { profile } = useAuth()
-  const profileQuery = useQuery({
+  const query = useQuery({
     queryKey: ['auth', 'me'],
     queryFn: authService.getProfile,
     staleTime: 60_000,
   })
 
-  if (profileQuery.isLoading && !profile) {
-    return null
-  }
-
-  const role = profileQuery.data?.user.role ?? profile?.user.role
-
-  if (role && !roles.includes(role)) {
-    return <Navigate to="/" replace />
-  }
-
-  return <Outlet />
+  const user = query.data?.user ?? profile?.user
+  if (!user) return null
+  return allow(user) ? <Outlet /> : <Navigate to="/" replace />
 }

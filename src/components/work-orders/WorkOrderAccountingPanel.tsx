@@ -17,7 +17,7 @@ import {
 } from '@/lib/accounts'
 import { isIssued } from '@/lib/invoice'
 import { formatKurus } from '@/lib/money'
-import { canManageAccounts } from '@/lib/permissions'
+import { canManageAccounts, canViewAccounts } from '@/lib/permissions'
 import { accountsService } from '@/services/accounts.service'
 import { invoicesService } from '@/services/invoices.service'
 import type { Invoice } from '@/types/invoice.types'
@@ -37,21 +37,22 @@ export function WorkOrderAccountingPanel({
 }: WorkOrderAccountingPanelProps) {
   const { profile } = useAuth()
   const [payInvoice, setPayInvoice] = useState<Invoice | null>(null)
-  const canManage = canManageAccounts(profile?.user.role)
+  const canManage = canManageAccounts(profile?.user)
+  const canRead = canViewAccounts(profile?.user)
 
   // Cari bakiyesi saha ekibine (usta, sofor) kapali; sunucu da 403 doner.
   const detailQuery = useQuery({
     queryKey: ['accounts', 'detail', customerId],
     queryFn: () => accountsService.getById(customerId!),
-    enabled: Boolean(customerId) && canManage,
+    enabled: Boolean(customerId) && canRead,
   })
   const invoicesQuery = useQuery({
     queryKey: ['invoices', 'list', { workOrderId }],
     queryFn: () => invoicesService.list({ workOrderId }),
-    enabled: Boolean(customerId) && canManage,
+    enabled: Boolean(customerId) && canRead,
   })
 
-  if (!canManage) {
+  if (!canRead) {
     return null
   }
 
@@ -127,7 +128,7 @@ export function WorkOrderAccountingPanel({
           customerId: account.id,
           customerName: account.name,
         })}`}
-        onPay={setPayInvoice}
+        onPay={canManage ? setPayInvoice : undefined}
       />
 
       <h3 className="mt-5 mb-3 text-[0.6875rem] font-bold tracking-[0.1em] text-muted-foreground uppercase">
@@ -172,7 +173,7 @@ function WorkOrderInvoices({
 }: {
   invoices: Invoice[] | undefined
   newInvoiceHref: string
-  onPay: (invoice: Invoice) => void
+  onPay?: (invoice: Invoice) => void
 }) {
   if (!invoices) return <Skeleton className="mt-5 h-12 w-full" />
   const draft = invoices.find((invoice) => invoice.status === 'taslak')
@@ -183,13 +184,13 @@ function WorkOrderInvoices({
         <h3 className="text-[0.6875rem] font-bold tracking-[0.1em] text-muted-foreground uppercase">
           Faturalar
         </h3>
-        {draft ? (
+        {draft && onPay ? (
           <Button size="sm" asChild>
             <Link to={`/cari/faturalar/${draft.id}/duzenle`}>
               Faturayı gözden geçir ve kes
             </Link>
           </Button>
-        ) : invoices.length === 0 ? (
+        ) : onPay && invoices.length === 0 ? (
           <Button size="sm" variant="outline" asChild>
             <Link to={newInvoiceHref}>Fatura kes</Link>
           </Button>
@@ -214,7 +215,7 @@ function WorkOrderInvoices({
                 {formatKurus(invoice.totals.payable, invoice.currency)}
               </span>
               <InvoiceStatusChip invoice={invoice} />
-              {isIssued(invoice.status) && invoice.remaining > 0 ? (
+              {onPay && isIssued(invoice.status) && invoice.remaining > 0 ? (
                 <Button
                   type="button"
                   size="sm"

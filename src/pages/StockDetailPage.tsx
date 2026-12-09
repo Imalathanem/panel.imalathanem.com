@@ -31,7 +31,7 @@ export function StockDetailPage() {
   const { profile } = useAuth()
   const [adjustOpen, setAdjustOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
-  const canManage = canManageStock(profile?.user.role)
+  const canManage = canManageStock(profile?.user)
 
   const detailQuery = useQuery({
     queryKey: ['stock', 'detail', id],
@@ -69,7 +69,10 @@ export function StockDetailPage() {
     <div className="space-y-6">
       <PageHeader
         breadcrumb={
-          <Link to="/stok" className="inline-flex items-center gap-1 hover:text-foreground">
+          <Link
+            to="/stok"
+            className="inline-flex items-center gap-1 hover:text-foreground"
+          >
             <ArrowLeft className="size-3.5" />
             Stok
           </Link>
@@ -87,7 +90,7 @@ export function StockDetailPage() {
           <DetailActions
             canEdit={canManage}
             onEdit={() => setEditOpen(true)}
-            canDelete={canManageTeam(profile?.user.role)}
+            canDelete={canManageTeam(profile?.user)}
             onDelete={() => stockService.remove(item.id)}
             backTo="/stok"
             invalidateKey="stock"
@@ -167,11 +170,7 @@ export function StockDetailPage() {
 
       <EntityAuditTrail entity="stock" entityId={item.id} />
 
-      <EditStockDialog
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        item={item}
-      />
+      <EditStockDialog open={editOpen} onOpenChange={setEditOpen} item={item} />
 
       <AdjustStockDialog
         open={adjustOpen}

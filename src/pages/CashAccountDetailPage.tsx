@@ -1,3 +1,5 @@
+import { useAuth } from '@/hooks/useAuth'
+import { canManageAccounts } from '@/lib/permissions'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
@@ -26,6 +28,8 @@ import { cn } from '@/lib/utils'
 import { cashAccountsService } from '@/services/cash-accounts.service'
 
 export function CashAccountDetailPage() {
+  const { profile } = useAuth()
+  const canManage = canManageAccounts(profile?.user)
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -93,7 +97,7 @@ export function CashAccountDetailPage() {
         title={account.name}
         description={`${CASH_ACCOUNT_KIND_LABELS[account.kind]} · ${account.currency}${account.archived ? ' · arşivde' : ''}`}
         actions={
-          account.archived ? null : (
+          account.archived || !canManage ? null : (
             <>
               <Button variant="outline" onClick={() => setEditOpen(true)}>
                 Düzenle

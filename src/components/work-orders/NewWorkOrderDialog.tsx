@@ -1,3 +1,5 @@
+import { useAuth } from '@/hooks/useAuth'
+import { canViewAccounts } from '@/lib/permissions'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import {
@@ -35,6 +37,9 @@ export function NewWorkOrderDialog({
   onOpenChange,
 }: NewWorkOrderDialogProps) {
   const navigate = useNavigate()
+  const { profile } = useAuth()
+  const canPickCustomer =
+    profile?.user.role !== 'custom' || canViewAccounts(profile.user)
   const queryClient = useQueryClient()
 
   const {
@@ -45,7 +50,17 @@ export function NewWorkOrderDialog({
     getValues,
     formState: { errors },
   } = useForm<CreateWorkOrderFormValues>({
-    resolver: zodResolver(createWorkOrderSchema),
+    resolver: zodResolver(
+      createWorkOrderSchema.superRefine((values, context) => {
+        if (canPickCustomer && !values.customerId) {
+          context.addIssue({
+            code: 'custom',
+            path: ['customerId'],
+            message: 'Müşteri seçin',
+          })
+        }
+      }),
+    ),
     defaultValues: {
       title: '',
       customerId: '',
@@ -115,14 +130,14 @@ export function NewWorkOrderDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Yeni iş emri"
-      description="Kısa bir başlık yazın ve müşteriyi seçin. Ürün, termin ve miktar iş emri açıldıktan sonra adımlar ilerledikçe girilir."
+      description="Başlık ve müşteri bilgilerini girin. Ürün, termin ve miktar iş emri açıldıktan sonra adımlar ilerledikçe girilir."
     >
       <form
         className="space-y-4"
         onSubmit={handleSubmit((values) =>
           createMutation.mutate({
             title: values.title,
-            customerId: values.customerId,
+            customerId: canPickCustomer ? values.customerId : undefined,
             customerName: values.customerName,
           }),
         )}
@@ -142,27 +157,44 @@ export function NewWorkOrderDialog({
           )}
         />
 
-        <Controller
-          name="customerId"
-          control={control}
-          render={({ field }) => (
-            <CustomerPicker
-              id="customerId"
-              value={
-                field.value
-                  ? { id: field.value, name: getValues('customerName') }
-                  : null
-              }
-              onChange={(customer) => {
-                field.onChange(customer?.id ?? '')
-                setValue('customerName', customer?.name ?? '', {
-                  shouldValidate: true,
-                })
-              }}
-              error={errors.customerId?.message ?? errors.customerName?.message}
-            />
-          )}
-        />
+        {canPickCustomer ? (
+          <Controller
+            name="customerId"
+            control={control}
+            render={({ field }) => (
+              <CustomerPicker
+                id="customerId"
+                value={
+                  field.value
+                    ? { id: field.value, name: getValues('customerName') }
+                    : null
+                }
+                onChange={(customer) => {
+                  field.onChange(customer?.id ?? '')
+                  setValue('customerName', customer?.name ?? '', {
+                    shouldValidate: true,
+                  })
+                }}
+                error={
+                  errors.customerId?.message ?? errors.customerName?.message
+                }
+              />
+            )}
+          />
+        ) : (
+          <Controller
+            name="customerName"
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                id="work-customer-name"
+                label="Müşteri adı"
+                error={errors.customerName?.message}
+              />
+            )}
+          />
+        )}
 
         <FormError error={createMutation.error} />
 

@@ -1,3 +1,5 @@
+import { useAuth } from '@/hooks/useAuth'
+import { canManageAccounts } from '@/lib/permissions'
 import { useQuery } from '@tanstack/react-query'
 import { CreditCard, Landmark, Plus, Wallet } from 'lucide-react'
 import { useState } from 'react'
@@ -23,6 +25,8 @@ const CASH_KIND_ICONS: Record<CashAccountKind, typeof Wallet> = {
 }
 
 export function CashAccountsPage() {
+  const { profile } = useAuth()
+  const canManage = canManageAccounts(profile?.user)
   const [showArchived, setShowArchived] = useState(false)
   const [newOpen, setNewOpen] = useState(false)
   const [transferOpen, setTransferOpen] = useState(false)
@@ -39,15 +43,17 @@ export function CashAccountsPage() {
         title="Kasa & Banka"
         description="Paranın nerede durduğu: kasa, banka ve POS hesapları."
         actions={
-          <>
-            <Button variant="outline" onClick={() => setTransferOpen(true)}>
-              Virman
-            </Button>
-            <Button onClick={() => setNewOpen(true)}>
-              <Plus className="mr-1.5 size-4" aria-hidden="true" />
-              Yeni hesap
-            </Button>
-          </>
+          canManage ? (
+            <>
+              <Button variant="outline" onClick={() => setTransferOpen(true)}>
+                Virman
+              </Button>
+              <Button onClick={() => setNewOpen(true)}>
+                <Plus className="mr-1.5 size-4" aria-hidden="true" />
+                Yeni hesap
+              </Button>
+            </>
+          ) : null
         }
       />
 

@@ -97,7 +97,7 @@ export function WorkOrderStepWizard({ order }: WorkOrderStepWizardProps) {
   const StepForm = entry.Component
   const isCurrent = viewIndex === currentIndex
   const isLastStep = viewIndex === steps.length - 1
-  const canSave = canSaveWorkOrderStep(profile?.user.role, step.key)
+  const canSave = canSaveWorkOrderStep(profile?.user, step.key)
   const teklifBlocked = step.key === 'teklif' && !order.approvedQuoteId
   const formId = `work-order-step-${step.key}`
 

@@ -47,7 +47,11 @@ export function StockPage() {
 
   const params = useMemo(
     () => ({
-      page, search: debouncedSearch || undefined, tone, sort }),
+      page,
+      search: debouncedSearch || undefined,
+      tone,
+      sort,
+    }),
     [debouncedSearch, tone, sort, page],
   )
 
@@ -65,7 +69,7 @@ export function StockPage() {
     queryFn: () => stockService.list(params),
   })
 
-  const canManage = canManageStock(profile?.user.role)
+  const canManage = canManageStock(profile?.user)
   const hasFilters = tone !== 'hepsi' || debouncedSearch.trim().length > 0
 
   return (
@@ -141,7 +145,9 @@ export function StockPage() {
         empty={
           <EmptyState
             icon={Package}
-            title={hasFilters ? 'Filtreye uyan stok yok' : 'Henüz stok kartı yok'}
+            title={
+              hasFilters ? 'Filtreye uyan stok yok' : 'Henüz stok kartı yok'
+            }
             action={
               hasFilters ? (
                 <Button

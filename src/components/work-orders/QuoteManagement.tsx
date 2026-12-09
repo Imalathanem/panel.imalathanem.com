@@ -1,3 +1,5 @@
+import { useAuth } from '@/hooks/useAuth'
+import { canPrintQuotes } from '@/lib/permissions'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   useMutation,
@@ -200,6 +202,8 @@ function QuoteRow({
   onEdit: () => void
 }) {
   const workOrderId = order.id
+  const { profile } = useAuth()
+  const canPrint = canPrintQuotes(profile?.user)
   const queryClient = useQueryClient()
 
   const decideMutation = useMutation({
@@ -340,73 +344,83 @@ function QuoteRow({
         </p>
       ) : null}
 
-      {canManage ? (
+      {canManage || canPrint ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          {!approved ? (
-            <Button
-              type="button"
-              size="sm"
-              disabled={pending}
-              onClick={() => decideMutation.mutate('onaylandi')}
-            >
-              <Check className="mr-1.5 size-4" aria-hidden="true" />
-              Onayla
+          {canManage ? (
+            <>
+              {!approved ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={pending}
+                  onClick={() => decideMutation.mutate('onaylandi')}
+                >
+                  <Check className="mr-1.5 size-4" aria-hidden="true" />
+                  Onayla
+                </Button>
+              ) : null}
+              {quote.status === 'beklemede' ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() => decideMutation.mutate('reddedildi')}
+                >
+                  <X className="mr-1.5 size-4" aria-hidden="true" />
+                  Reddet
+                </Button>
+              ) : null}
+              {quote.status !== 'beklemede' ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() => decideMutation.mutate('beklemede')}
+                >
+                  <RotateCcw className="mr-1.5 size-4" aria-hidden="true" />
+                  Beklemeye al
+                </Button>
+              ) : null}
+            </>
+          ) : null}
+          {canPrint ? (
+            <Button asChild size="sm" variant="outline">
+              <a
+                href={`/is-emirleri/${workOrderId}/teklif/${quote.id}`}
+                target="_blank"
+                rel="noopener"
+              >
+                <Printer className="mr-1.5 size-4" aria-hidden="true" />
+                Yazdır / PDF
+              </a>
             </Button>
           ) : null}
-          {quote.status === 'beklemede' ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={pending}
-              onClick={() => decideMutation.mutate('reddedildi')}
-            >
-              <X className="mr-1.5 size-4" aria-hidden="true" />
-              Reddet
-            </Button>
+          {canManage ? (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={pending}
+                onClick={onEdit}
+              >
+                <Pencil className="mr-1.5 size-4" aria-hidden="true" />
+                Düzenle
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={pending}
+                onClick={() => deleteMutation.mutate()}
+              >
+                <Trash2 className="mr-1.5 size-4" aria-hidden="true" />
+                Sil
+              </Button>
+            </>
           ) : null}
-          {quote.status !== 'beklemede' ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={pending}
-              onClick={() => decideMutation.mutate('beklemede')}
-            >
-              <RotateCcw className="mr-1.5 size-4" aria-hidden="true" />
-              Beklemeye al
-            </Button>
-          ) : null}
-          <Button asChild size="sm" variant="outline">
-            <a
-              href={`/is-emirleri/${workOrderId}/teklif/${quote.id}`}
-              target="_blank"
-              rel="noopener"
-            >
-              <Printer className="mr-1.5 size-4" aria-hidden="true" />
-              Yazdır / PDF
-            </a>
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={pending}
-            onClick={onEdit}
-          >
-            <Pencil className="mr-1.5 size-4" aria-hidden="true" />
-            Düzenle
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={pending}
-            onClick={() => deleteMutation.mutate()}
-          >
-            <Trash2 className="mr-1.5 size-4" aria-hidden="true" />
-            Sil
-          </Button>
         </div>
       ) : null}
     </li>

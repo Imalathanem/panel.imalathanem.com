@@ -186,6 +186,7 @@ export interface CreateWorkOrderInput {
 export interface UpdateWorkOrderInput {
   title?: string
   customerId?: string
+  customerName?: string
   productId?: string
   productName?: string
   /** null gönderilirse alan temizlenir: miktar henüz belli değil demektir. */

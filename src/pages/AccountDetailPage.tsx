@@ -46,7 +46,7 @@ export function AccountDetailPage() {
   const [txnOpen, setTxnOpen] = useState(false)
   const [payOpen, setPayOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
-  const canManage = canManageAccounts(profile?.user.role)
+  const canManage = canManageAccounts(profile?.user)
 
   const detailQuery = useQuery({
     queryKey: ['accounts', 'detail', id],
@@ -107,7 +107,7 @@ export function AccountDetailPage() {
           <DetailActions
             canEdit={canManage}
             onEdit={() => setEditOpen(true)}
-            canDelete={canManageTeam(profile?.user.role)}
+            canDelete={canManageTeam(profile?.user)}
             onDelete={() => accountsService.remove(item.id)}
             backTo="/cari"
             invalidateKey="accounts"
@@ -191,7 +191,7 @@ export function AccountDetailPage() {
         </section>
       </div>
 
-      {canManage ? <OpenInvoices customerId={item.id} /> : null}
+      <OpenInvoices customerId={item.id} />
 
       {item.type === 'musteri' ? (
         <CustomerWorkOrders customerId={item.id} />

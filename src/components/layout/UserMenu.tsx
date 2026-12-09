@@ -66,7 +66,7 @@ export function UserMenu() {
             {user.name}
           </span>
           <span className="block text-xs text-muted-foreground">
-            {ROLE_LABELS[user.role]}
+            {user.roleName ?? ROLE_LABELS[user.role]}
           </span>
         </span>
         <ChevronDown

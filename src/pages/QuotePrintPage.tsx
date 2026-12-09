@@ -1,3 +1,4 @@
+import { canViewAccounts } from '@/lib/permissions'
 import { useQuery } from '@tanstack/react-query'
 import { Printer } from 'lucide-react'
 import { useEffect } from 'react'
@@ -63,7 +64,9 @@ export function QuotePrintPage() {
   const customerQuery = useQuery({
     queryKey: ['accounts', 'detail', customerId],
     queryFn: () => accountsService.getById(customerId!),
-    enabled: Boolean(customerId),
+    enabled:
+      Boolean(customerId) &&
+      (profile?.user.role !== 'custom' || canViewAccounts(profile.user)),
   })
 
   const order = orderQuery.data

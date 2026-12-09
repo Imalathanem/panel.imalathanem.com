@@ -1,3 +1,11 @@
+import {
+  canReadWorkOrders,
+  canViewStock,
+  canPrintQuotes,
+  canViewAccounts,
+  canManageAccounts,
+  canViewReports,
+} from '@/lib/permissions'
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/layout/AppShell'
@@ -10,7 +18,7 @@ import {
   GuestRoute,
   OwnerRoute,
   ProtectedRoute,
-  RoleRoute,
+  PermissionRoute,
 } from '@/routes/guards'
 
 /**
@@ -124,11 +132,13 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/onboarding" element={<OnboardingPage />} />
           {/* Teklif çıktısı panel kabuğu olmadan açılır (yazdırma/PDF). */}
-          <Route element={<RoleRoute roles={['owner', 'teklif']} />}>
+          <Route element={<PermissionRoute allow={canPrintQuotes} />}>
             <Route
               path="/is-emirleri/:id/teklif/:quoteId"
               element={<QuotePrintPage />}
             />
+          </Route>
+          <Route element={<PermissionRoute allow={canViewAccounts} />}>
             <Route
               path="/cari/faturalar/:id/yazdir"
               element={<InvoicePrintPage />}
@@ -136,25 +146,36 @@ function App() {
           </Route>
           <Route element={<AppShell />}>
             <Route path="/" element={<DashboardPage />} />
-            <Route path="/is-emirleri" element={<WorkOrdersPage />} />
-            <Route path="/is-emirleri/:id" element={<WorkOrderDetailPage />} />
-            <Route path="/stok" element={<StockPage />} />
-            <Route path="/stok/:id" element={<StockDetailPage />} />
+            <Route element={<PermissionRoute allow={canReadWorkOrders} />}>
+              <Route path="/is-emirleri" element={<WorkOrdersPage />} />
+              <Route
+                path="/is-emirleri/:id"
+                element={<WorkOrderDetailPage />}
+              />
+            </Route>
+            <Route element={<PermissionRoute allow={canViewStock} />}>
+              <Route path="/stok" element={<StockPage />} />
+              <Route path="/stok/:id" element={<StockDetailPage />} />
+            </Route>
             <Route path="/guvenlik" element={<SecurityPage />} />
-            <Route element={<RoleRoute roles={['owner', 'teklif']} />}>
+            <Route element={<PermissionRoute allow={canViewReports} />}>
               <Route path="/rapor" element={<ReportsPage />} />
-              <Route path="/cari/faturalar" element={<InvoicesPage />} />
+            </Route>
+            <Route element={<PermissionRoute allow={canManageAccounts} />}>
               <Route
                 path="/cari/faturalar/yeni"
                 element={<InvoiceFormPage />}
               />
               <Route
-                path="/cari/faturalar/:id"
-                element={<InvoiceDetailPage />}
-              />
-              <Route
                 path="/cari/faturalar/:id/duzenle"
                 element={<InvoiceFormPage />}
+              />
+            </Route>
+            <Route element={<PermissionRoute allow={canViewAccounts} />}>
+              <Route path="/cari/faturalar" element={<InvoicesPage />} />
+              <Route
+                path="/cari/faturalar/:id"
+                element={<InvoiceDetailPage />}
               />
               <Route path="/cari/tahsilat" element={<PaymentsPage />} />
               <Route path="/cari/kasa" element={<CashAccountsPage />} />

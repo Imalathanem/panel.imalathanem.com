@@ -29,6 +29,9 @@ export interface User {
   email: string
   phone: string
   role: UserRole
+  roleId?: string
+  roleName?: string
+  permissions?: string[]
   status: 'active' | 'disabled'
   organizationId: string
 }

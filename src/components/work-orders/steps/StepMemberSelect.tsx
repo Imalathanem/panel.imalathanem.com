@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { useAuth } from '@/hooks/useAuth'
-import { canManageTeam } from '@/lib/permissions'
+import { canManageTeam, canSaveWorkOrderStep } from '@/lib/permissions'
 import type { ProcessStep } from '@/lib/process'
 import { cn } from '@/lib/utils'
 import { workOrdersService } from '@/services/work-orders.service'
@@ -35,8 +35,7 @@ interface StepMemberSelectMulti extends StepMemberSelectBase {
 }
 
 export type StepMemberSelectProps =
-  | StepMemberSelectSingle
-  | StepMemberSelectMulti
+  StepMemberSelectSingle | StepMemberSelectMulti
 
 /**
  * Adım ataması ekipten seçilir; rol sunucuda `:key`'den türediği için
@@ -47,22 +46,30 @@ export function StepMemberSelect(props: StepMemberSelectProps) {
   const { stepKey, id, label, disabled, error, addLabel } = props
   const [adding, setAdding] = useState(false)
   const { profile } = useAuth()
-  const canAddMember = canManageTeam(profile?.user.role)
+  const canAddMember = canManageTeam(profile?.user)
 
   const membersQuery = useQuery({
     queryKey: ['work-orders', 'step-members', stepKey],
     queryFn: () => workOrdersService.listStepMembers(stepKey),
+    enabled:
+      profile?.user.role !== 'custom' ||
+      canSaveWorkOrderStep(profile.user, stepKey),
   })
 
   const members = membersQuery.data ?? []
-  const selectedIds = props.multiple ? props.value : props.value ? [props.value] : []
+  const selectedIds = props.multiple
+    ? props.value
+    : props.value
+      ? [props.value]
+      : []
 
   const missing = selectedIds.filter(
     (memberId) => !members.some((member) => member.id === memberId),
   )
 
   const fallbackOf = (memberId: string): string => {
-    if (props.multiple) return props.fallbackNames?.[memberId] || 'Ekipten çıkmış kişi'
+    if (props.multiple)
+      return props.fallbackNames?.[memberId] || 'Ekipten çıkmış kişi'
     return props.fallbackName || 'Ekipten çıkmış kişi'
   }
 
@@ -130,8 +137,8 @@ export function StepMemberSelect(props: StepMemberSelectProps) {
           missing.length === 0 ? (
             <p className="text-[0.8rem] text-muted-foreground">
               {canAddMember
-            ? 'Bu adıma atanabilecek ekip üyesi yok. Yukarıdan üye ekleyin.'
-            : 'Bu adıma atanabilecek ekip üyesi yok. İşletme sahibinden üye eklemesini isteyin.'}
+                ? 'Bu adıma atanabilecek ekip üyesi yok. Yukarıdan üye ekleyin.'
+                : 'Bu adıma atanabilecek ekip üyesi yok. İşletme sahibinden üye eklemesini isteyin.'}
             </p>
           ) : null}
         </div>
@@ -176,21 +183,21 @@ export function StepMemberSelect(props: StepMemberSelectProps) {
       ) : null}
 
       {canAddMember ? (
-      <StepAddMemberDialog
-        open={adding}
-        onOpenChange={setAdding}
-        stepKey={stepKey}
-        title={addLabel}
-        onCreated={(member) => {
-          if (props.multiple) {
-            if (!props.value.includes(member.id)) {
-              props.onChange([...props.value, member.id])
+        <StepAddMemberDialog
+          open={adding}
+          onOpenChange={setAdding}
+          stepKey={stepKey}
+          title={addLabel}
+          onCreated={(member) => {
+            if (props.multiple) {
+              if (!props.value.includes(member.id)) {
+                props.onChange([...props.value, member.id])
+              }
+            } else {
+              props.onChange(member.id)
             }
-          } else {
-            props.onChange(member.id)
-          }
-        }}
-      />
+          }}
+        />
       ) : null}
     </div>
   )
@@ -214,7 +221,9 @@ function MemberCheck({
       htmlFor={id}
       className={cn(
         'flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm select-none',
-        checked ? 'bg-primary/5 font-semibold' : 'text-muted-foreground hover:bg-accent/40',
+        checked
+          ? 'bg-primary/5 font-semibold'
+          : 'text-muted-foreground hover:bg-accent/40',
         disabled ? 'cursor-not-allowed opacity-60' : null,
       )}
     >

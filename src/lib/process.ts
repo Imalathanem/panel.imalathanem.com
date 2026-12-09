@@ -12,7 +12,7 @@ export const MEMBER_ROLES = ['olcu', 'teklif', 'usta', 'sofor'] as const
 
 export type MemberRole = (typeof MEMBER_ROLES)[number]
 
-export type UserRole = 'owner' | MemberRole
+export type UserRole = 'owner' | 'custom' | MemberRole
 
 export const PROCESS_STEP_LABELS: Record<ProcessStep, string> = {
   olcu: 'Ölçü',
@@ -24,6 +24,7 @@ export const PROCESS_STEP_LABELS: Record<ProcessStep, string> = {
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   owner: 'Sahip',
+  custom: 'Özel rol',
   olcu: 'Ölçü',
   teklif: 'Teklif',
   usta: 'Usta',

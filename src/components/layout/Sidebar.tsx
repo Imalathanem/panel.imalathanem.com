@@ -15,7 +15,7 @@ interface SidebarProps {
 
 export function Sidebar({ open, onClose, collapsed }: SidebarProps) {
   const { profile } = useAuth()
-  const items = visibleNavItems(profile?.user.role)
+  const items = visibleNavItems(profile?.user)
   const steps = profile?.organization.processSteps ?? []
   const orderedSteps = PROCESS_STEPS.filter((step) => steps.includes(step))
 
@@ -108,7 +108,10 @@ export function Sidebar({ open, onClose, collapsed }: SidebarProps) {
                       aria-disabled="true"
                       className="flex cursor-not-allowed items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground/70"
                     >
-                      <item.icon className="size-4 shrink-0" aria-hidden="true" />
+                      <item.icon
+                        className="size-4 shrink-0"
+                        aria-hidden="true"
+                      />
                       {item.label}
                       <Badge variant="muted" className="ml-auto">
                         Yakında

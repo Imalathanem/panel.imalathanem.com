@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { MEMBER_ROLES } from '@/lib/process'
 import { newPasswordField } from '@/schemas/password.schema'
 
 export const createMemberSchema = z.object({
@@ -16,9 +15,7 @@ export const createMemberSchema = z.object({
     .min(1, 'Telefon zorunludur')
     .regex(/^(\+90|0)?[1-9]\d{9}$/, 'Geçerli bir telefon numarası girin'),
   password: newPasswordField,
-  role: z.enum(MEMBER_ROLES, {
-    errorMap: () => ({ message: 'Geçersiz rol' }),
-  }),
+  role: z.string().min(1, 'Rol seçin'),
 })
 
 export type CreateMemberFormValues = z.infer<typeof createMemberSchema>

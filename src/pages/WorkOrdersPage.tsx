@@ -98,7 +98,7 @@ export function WorkOrdersPage() {
     queryFn: () => workOrdersService.list(params),
   })
 
-  const canCreate = canCreateWorkOrder(profile?.user.role)
+  const canCreate = canCreateWorkOrder(profile?.user)
   const hasActiveFilters =
     status !== 'hepsi' || debouncedSearch.trim().length > 0
 

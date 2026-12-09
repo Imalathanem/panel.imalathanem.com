@@ -56,7 +56,7 @@ export function InvoiceDetailPage() {
   return (
     <InvoiceDetail
       invoice={query.data}
-      canManage={canManageAccounts(profile?.user.role)}
+      canManage={canManageAccounts(profile?.user)}
       seller={profile?.organization.billing ?? null}
     />
   )

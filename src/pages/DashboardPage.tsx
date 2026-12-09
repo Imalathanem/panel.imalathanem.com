@@ -26,7 +26,12 @@ import {
 } from '@/components/ui/table'
 import { formatNetBalances } from '@/lib/accounts'
 import { useAuth } from '@/hooks/useAuth'
-import { canCreateWorkOrder, canViewReports } from '@/lib/permissions'
+import {
+  canCreateWorkOrder,
+  canReadWorkOrders,
+  canViewOperations,
+  canViewReports,
+} from '@/lib/permissions'
 import {
   formatDateTr,
   isOverdue,
@@ -42,9 +47,12 @@ export function DashboardPage() {
   const { profile } = useAuth()
   const [dialogOpen, setDialogOpen] = useState(false)
   const processSteps = profile?.organization.processSteps ?? []
-  const canCreate = canCreateWorkOrder(profile?.user.role)
+  const canCreate = canCreateWorkOrder(profile?.user)
 
+  const canReadWork = canReadWorkOrders(profile?.user)
+  const canSeeOperations = canViewOperations(profile?.user)
   const statsQuery = useQuery({
+    enabled: canReadWork,
     queryKey: ['work-orders', 'stats'],
     queryFn: workOrdersService.getStats,
   })
@@ -52,6 +60,7 @@ export function DashboardPage() {
   // Onbellekte sayfalama zarfi durmali: iyimser ekleme ['work-orders','list']
   // onekindeki tum sorgulara yaziyor, dizi tutan sorgu o akisi kirar.
   const recentQuery = useQuery({
+    enabled: canReadWork,
     queryKey: ['work-orders', 'list', { limit: 5, sort: 'yeni' }],
     queryFn: () => workOrdersService.list({ limit: 5, sort: 'yeni' }),
     select: (page) => page.items,
@@ -59,8 +68,9 @@ export function DashboardPage() {
 
   // Geciken is ve kritik stok herkese; mali veri (net alacak) yalnizca
   // raporu gorebilen rollere.
-  const canSeeMoney = canViewReports(profile?.user.role)
+  const canSeeMoney = canViewReports(profile?.user)
   const operationsQuery = useQuery({
+    enabled: canSeeOperations,
     queryKey: ['reports', 'operations'],
     queryFn: reportsService.getOperations,
   })
@@ -79,7 +89,7 @@ export function DashboardPage() {
     queryFn: () => invoicesService.list(overdueParams),
     enabled: canSeeMoney,
   })
-  const operations = operationsQuery.data
+  const operations = canSeeOperations ? operationsQuery.data : undefined
   const sectionSkeleton = <Skeleton className="h-40 w-full" />
 
   return (
@@ -99,25 +109,27 @@ export function DashboardPage() {
         }
       />
 
-      <QueryState
-        query={statsQuery}
-        skeleton={
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="h-20 w-full" />
-            ))}
-          </div>
-        }
-      >
-        {(stats) => (
-          <dl className="stagger-children grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile label="Açık" value={stats.open} />
-            <StatTile label="Üretimde" value={stats.running} />
-            <StatTile label="Sevkiyat" value={stats.shipping} />
-            <StatTile label="Tamamlanan" value={stats.completed} />
-          </dl>
-        )}
-      </QueryState>
+      {canReadWork ? (
+        <QueryState
+          query={statsQuery}
+          skeleton={
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <Skeleton key={index} className="h-20 w-full" />
+              ))}
+            </div>
+          }
+        >
+          {(stats) => (
+            <dl className="stagger-children grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <StatTile label="Açık" value={stats.open} />
+              <StatTile label="Üretimde" value={stats.running} />
+              <StatTile label="Sevkiyat" value={stats.shipping} />
+              <StatTile label="Tamamlanan" value={stats.completed} />
+            </dl>
+          )}
+        </QueryState>
+      ) : null}
 
       {operations ? (
         <dl
@@ -161,126 +173,134 @@ export function DashboardPage() {
         </dl>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <DashboardSection title="Haftalık iş akışı">
-          <QueryState query={operationsQuery} skeleton={sectionSkeleton}>
-            {(data) => <WeeklyFlowBars data={data.weekly} />}
-          </QueryState>
-        </DashboardSection>
+      {canSeeOperations ? (
+        <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+          <DashboardSection title="Haftalık iş akışı">
+            <QueryState query={operationsQuery} skeleton={sectionSkeleton}>
+              {(data) => <WeeklyFlowBars data={data.weekly} />}
+            </QueryState>
+          </DashboardSection>
 
-        <DashboardSection
-          title="Adımlarda bekleyen iş"
-          link={{ to: '/is-emirleri', label: 'İş emirleri →' }}
-        >
-          <QueryState query={operationsQuery} skeleton={sectionSkeleton}>
-            {(data) => <StepLoad steps={processSteps} counts={data.byStep} />}
-          </QueryState>
-        </DashboardSection>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <DashboardSection title="Yaklaşan terminler">
-          <QueryState query={operationsQuery} skeleton={sectionSkeleton}>
-            {(data) => <UpcomingDueList rows={data.upcoming} />}
-          </QueryState>
-        </DashboardSection>
-
-        <DashboardSection
-          title="Son iş emirleri"
-          link={{ to: '/is-emirleri', label: 'Tümünü gör →' }}
-        >
-          <QueryState
-            query={recentQuery}
-            skeleton={
-              <div className="space-y-2">
-                {Array.from({ length: 4 }).map((_, index) => (
-                  <Skeleton key={index} className="h-10 w-full" />
-                ))}
-              </div>
-            }
-            isEmpty={(data) => data.length === 0}
-            empty={
-              <p className="text-sm text-muted-foreground">
-                Henüz iş emri yok.
-              </p>
-            }
+          <DashboardSection
+            title="Adımlarda bekleyen iş"
+            link={{ to: '/is-emirleri', label: 'İş emirleri →' }}
           >
-            {(orders) => (
-              <>
-                <ul className="flex flex-col gap-3 sm:hidden">
-                  {orders.map((order) => (
-                    <li key={order.id}>
-                      <WorkOrderCard order={order} />
-                    </li>
+            <QueryState query={operationsQuery} skeleton={sectionSkeleton}>
+              {(data) => <StepLoad steps={processSteps} counts={data.byStep} />}
+            </QueryState>
+          </DashboardSection>
+        </div>
+      ) : null}
+
+      {canReadWork ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {canSeeOperations ? (
+            <DashboardSection title="Yaklaşan terminler">
+              <QueryState query={operationsQuery} skeleton={sectionSkeleton}>
+                {(data) => <UpcomingDueList rows={data.upcoming} />}
+              </QueryState>
+            </DashboardSection>
+          ) : null}
+
+          <DashboardSection
+            title="Son iş emirleri"
+            link={{ to: '/is-emirleri', label: 'Tümünü gör →' }}
+          >
+            <QueryState
+              query={recentQuery}
+              skeleton={
+                <div className="space-y-2">
+                  {Array.from({ length: 4 }).map((_, index) => (
+                    <Skeleton key={index} className="h-10 w-full" />
                   ))}
-                </ul>
-                <Table className="hidden sm:table">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>İş emri</TableHead>
-                      <TableHead className="hidden sm:table-cell">
-                        Müşteri
-                      </TableHead>
-                      <TableHead>Termin</TableHead>
-                      <TableHead>Durum</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                </div>
+              }
+              isEmpty={(data) => data.length === 0}
+              empty={
+                <p className="text-sm text-muted-foreground">
+                  Henüz iş emri yok.
+                </p>
+              }
+            >
+              {(orders) => (
+                <>
+                  <ul className="flex flex-col gap-3 sm:hidden">
                     {orders.map((order) => (
-                      <TableRow key={order.id}>
-                        <TableCell>
-                          <Link
-                            to={`/is-emirleri/${order.id}`}
-                            className="mono font-semibold text-brand-dark hover:underline"
-                          >
-                            {order.code}
-                          </Link>
-                          {order.title ? (
-                            <p className="mt-0.5 text-sm font-medium">
-                              {order.title}
-                            </p>
-                          ) : null}
-                          <Meter
-                            value={order.progress}
-                            className="mt-1.5 max-w-28"
-                          />
-                        </TableCell>
-                        <TableCell className="hidden sm:table-cell">
-                          {order.customerName}
-                        </TableCell>
-                        <TableCell
-                          className={cn(
-                            'mono',
-                            isOverdue(order.dueDate, order.status) &&
-                              'font-semibold text-destructive',
-                          )}
-                        >
-                          {formatDateTr(order.dueDate)}
-                        </TableCell>
-                        <TableCell>
-                          <StatusChip tone={STATUS_TONE[order.status]}>
-                            {WORK_ORDER_STATUS_LABELS[order.status]}
-                          </StatusChip>
-                        </TableCell>
-                      </TableRow>
+                      <li key={order.id}>
+                        <WorkOrderCard order={order} />
+                      </li>
                     ))}
-                  </TableBody>
-                </Table>
-              </>
-            )}
-          </QueryState>
-        </DashboardSection>
-      </div>
+                  </ul>
+                  <Table className="hidden sm:table">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>İş emri</TableHead>
+                        <TableHead className="hidden sm:table-cell">
+                          Müşteri
+                        </TableHead>
+                        <TableHead>Termin</TableHead>
+                        <TableHead>Durum</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {orders.map((order) => (
+                        <TableRow key={order.id}>
+                          <TableCell>
+                            <Link
+                              to={`/is-emirleri/${order.id}`}
+                              className="mono font-semibold text-brand-dark hover:underline"
+                            >
+                              {order.code}
+                            </Link>
+                            {order.title ? (
+                              <p className="mt-0.5 text-sm font-medium">
+                                {order.title}
+                              </p>
+                            ) : null}
+                            <Meter
+                              value={order.progress}
+                              className="mt-1.5 max-w-28"
+                            />
+                          </TableCell>
+                          <TableCell className="hidden sm:table-cell">
+                            {order.customerName}
+                          </TableCell>
+                          <TableCell
+                            className={cn(
+                              'mono',
+                              isOverdue(order.dueDate, order.status) &&
+                                'font-semibold text-destructive',
+                            )}
+                          >
+                            {formatDateTr(order.dueDate)}
+                          </TableCell>
+                          <TableCell>
+                            <StatusChip tone={STATUS_TONE[order.status]}>
+                              {WORK_ORDER_STATUS_LABELS[order.status]}
+                            </StatusChip>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </>
+              )}
+            </QueryState>
+          </DashboardSection>
+        </div>
+      ) : null}
 
       <div className={cn('grid gap-6', canSeeMoney && 'lg:grid-cols-2')}>
-        <DashboardSection
-          title="Kritik stok"
-          link={{ to: '/stok', label: 'Stok →' }}
-        >
-          <QueryState query={operationsQuery} skeleton={sectionSkeleton}>
-            {(data) => <CriticalStockTable rows={data.critical} />}
-          </QueryState>
-        </DashboardSection>
+        {canSeeOperations ? (
+          <DashboardSection
+            title="Kritik stok"
+            link={{ to: '/stok', label: 'Stok →' }}
+          >
+            <QueryState query={operationsQuery} skeleton={sectionSkeleton}>
+              {(data) => <CriticalStockTable rows={data.critical} />}
+            </QueryState>
+          </DashboardSection>
+        ) : null}
 
         {canSeeMoney ? (
           <DashboardSection

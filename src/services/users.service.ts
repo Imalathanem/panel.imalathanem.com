@@ -1,6 +1,7 @@
 import { apiClient } from '@/lib/api'
 import type { CreateMemberFormValues } from '@/schemas/member.schema'
 import type { User } from '@/types/auth.types'
+import { roleAssignment } from './roles.service'
 import type { MemberRole } from '@/lib/process'
 
 export const usersService = {
@@ -10,7 +11,11 @@ export const usersService = {
   },
 
   async create(payload: CreateMemberFormValues): Promise<User> {
-    const response = await apiClient.post<User>('/users', payload)
+    const { role, ...member } = payload
+    const response = await apiClient.post<User>('/users', {
+      ...member,
+      ...roleAssignment(role),
+    })
     return response.data
   },
 
@@ -21,7 +26,11 @@ export const usersService = {
 
   async update(
     id: string,
-    payload: { role?: MemberRole; status?: 'active' | 'disabled' },
+    payload: {
+      role?: MemberRole
+      roleId?: string
+      status?: 'active' | 'disabled'
+    },
   ): Promise<User> {
     const response = await apiClient.patch<User>(`/users/${id}`, payload)
     return response.data
