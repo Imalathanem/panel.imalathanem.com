@@ -176,14 +176,13 @@ describe('adım ekip seçici', () => {
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Usta ekle' }))
     await user.type(screen.getByLabelText('Ad soyad'), 'Yeni Usta')
-    await user.type(screen.getByLabelText('E-posta'), 'yeni@ornek.com')
-    await user.type(screen.getByLabelText('Telefon'), '5551112233')
-    await user.type(screen.getByLabelText('Şifre'), 'Sifre123!')
+    expect(screen.queryByLabelText('Şifre')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Üye ekle' }))
 
     await waitFor(() =>
       expect(workOrdersService.createStepMember).toHaveBeenCalled(),
     )
+    expect(await screen.findByRole('dialog', { name: 'Davet et' })).toBeVisible()
     expect(onParentSubmit).not.toHaveBeenCalled()
   })
 })

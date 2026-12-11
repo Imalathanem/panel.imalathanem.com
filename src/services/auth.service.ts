@@ -4,9 +4,17 @@ import type { AuthProfile, AuthSession, SessionInfo } from '@/types/auth.types'
 
 type RegisterPayload = Omit<RegisterFormValues, 'confirmPassword'>
 
+function loginIdentity(value: string) {
+  const identity = value.trim()
+  return identity.includes('@') ? { email: identity } : { phone: identity }
+}
+
 export const authService = {
   async login(payload: LoginFormValues): Promise<AuthSession> {
-    const response = await apiClient.post<AuthSession>('/auth/login', payload)
+    const response = await apiClient.post<AuthSession>('/auth/login', {
+      ...loginIdentity(payload.email),
+      password: payload.password,
+    })
     setAuthSession(response.data)
     return response.data
   },
@@ -38,7 +46,11 @@ export const authService = {
 
   /** Yanıt her zaman aynı; e-postanın kayıtlı olup olmadığı anlaşılmaz. */
   async forgotPassword(email: string): Promise<void> {
-    await apiClient.post('/auth/forgot-password', { email })
+    await apiClient.post('/auth/forgot-password', loginIdentity(email))
+  },
+
+  async acceptInvitation(token: string, newPassword: string): Promise<void> {
+    await apiClient.post('/auth/accept-invitation', { token, newPassword })
   },
 
   async resetPassword(token: string, newPassword: string): Promise<void> {

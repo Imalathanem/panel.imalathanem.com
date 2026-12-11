@@ -1,3 +1,4 @@
+import { InviteMemberDialog } from '@/components/team/InviteMemberDialog'
 import { FormError } from '@/components/FormError'
 import { Dialog } from '@/components/ui/dialog'
 import { RoleEditorDialog } from '@/components/team/RoleEditorDialog'
@@ -38,6 +39,7 @@ function initials(name: string): string {
 export function TeamPage() {
   const { profile } = useAuth()
   const queryClient = useQueryClient()
+  const [inviteMember, setInviteMember] = useState<User | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [roleEditor, setRoleEditor] = useState<CustomRole | 'new' | null>(null)
   const [assignment, setAssignment] = useState<{
@@ -236,16 +238,25 @@ export function TeamPage() {
                           <div>
                             <p className="font-medium">{user.name}</p>
                             <p className="text-sm text-muted-foreground">
-                              {user.email}
+                              {user.email || user.phone}
                             </p>
                             <div className="mt-1.5 flex flex-wrap items-center gap-2">
                               <Badge variant="secondary">
                                 {user.roleName ?? ROLE_LABELS[user.role]}
                               </Badge>
                               <StatusChip
-                                tone={user.status === 'active' ? 'ok' : 'wait'}
+                                tone={
+                                  user.status === 'active' &&
+                                  !user.invitationPending
+                                    ? 'ok'
+                                    : 'wait'
+                                }
                               >
-                                {user.status === 'active' ? 'Aktif' : 'Pasif'}
+                                {user.status === 'disabled'
+                                  ? 'Pasif'
+                                  : user.invitationPending
+                                    ? 'Davet bekliyor'
+                                    : 'Aktif'}
                               </StatusChip>
                             </div>
                             {!roleStillValid ? (
@@ -274,18 +285,30 @@ export function TeamPage() {
                             >
                               Rolü değiştir
                             </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() =>
-                                setPasswordMember({
-                                  id: user.id,
-                                  name: user.name,
-                                })
-                              }
-                            >
-                              Şifre ver
-                            </Button>
+                            {user.invitationPending ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={user.status === 'disabled'}
+                                onClick={() => setInviteMember(user)}
+                              >
+                                Davet et
+                              </Button>
+                            ) : (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  setPasswordMember({
+                                    id: user.id,
+                                    name: user.name,
+                                  })
+                                }
+                              >
+                                Şifre ver
+                              </Button>
+                            )}
+
                             <Button
                               variant="outline"
                               size="sm"
@@ -316,6 +339,12 @@ export function TeamPage() {
         </Card>
       </div>
 
+      {inviteMember && (
+        <InviteMemberDialog
+          member={inviteMember}
+          onClose={() => setInviteMember(null)}
+        />
+      )}
       <SetMemberPasswordDialog
         member={passwordMember}
         onOpenChange={(open) => {
@@ -329,6 +358,7 @@ export function TeamPage() {
           onOpenChange={setDialogOpen}
           catalog={catalog}
           roles={roles}
+          onCreated={setInviteMember}
         />
       ) : null}
       {catalog && roleEditor ? (

@@ -46,20 +46,19 @@ export function StepAddMemberDialog({
       name: '',
       email: '',
       phone: '',
-      password: '',
     },
   })
 
   const createMutation = useMutation({
     mutationFn: (values: CreateStepMemberFormValues) =>
       workOrdersService.createStepMember(stepKey, values),
-    onSuccess: async (member) => {
-      reset({ name: '', email: '', phone: '', password: '' })
+    onSuccess: (member) => {
+      reset({ name: '', email: '', phone: '' })
       toast.success('Ekip üyesi eklendi')
-      await queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['work-orders', 'step-members', stepKey],
       })
-      await queryClient.invalidateQueries({ queryKey: ['users'] })
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
       onCreated(member)
       onOpenChange(false)
     },
@@ -100,7 +99,7 @@ export function StepAddMemberDialog({
             <FormField
               {...field}
               id="step-member-email"
-              label="E-posta"
+              label="E-posta (isteğe bağlı)"
               type="email"
               error={errors.email?.message}
             />
@@ -113,21 +112,8 @@ export function StepAddMemberDialog({
             <FormField
               {...field}
               id="step-member-phone"
-              label="Telefon"
+              label="Telefon (isteğe bağlı)"
               error={errors.phone?.message}
-            />
-          )}
-        />
-        <Controller
-          name="password"
-          control={control}
-          render={({ field }) => (
-            <FormField
-              {...field}
-              id="step-member-password"
-              label="Şifre"
-              type="password"
-              error={errors.password?.message}
             />
           )}
         />

@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { newPasswordField } from '@/schemas/password.schema'
 
 export const createMemberSchema = z.object({
   name: z
@@ -8,13 +7,14 @@ export const createMemberSchema = z.object({
     .max(120, 'Ad soyad en fazla 120 karakter olabilir'),
   email: z
     .string()
-    .min(1, 'E-posta zorunludur')
-    .email('Geçerli bir e-posta adresi girin'),
+    .trim()
+    .email('Geçerli bir e-posta adresi girin')
+    .or(z.literal('')),
   phone: z
     .string()
-    .min(1, 'Telefon zorunludur')
-    .regex(/^(\+90|0)?[1-9]\d{9}$/, 'Geçerli bir telefon numarası girin'),
-  password: newPasswordField,
+    .trim()
+    .regex(/^(\+90|0)?[1-9]\d{9}$/, 'Geçerli bir telefon numarası girin')
+    .or(z.literal('')),
   role: z.string().min(1, 'Rol seçin'),
 })
 

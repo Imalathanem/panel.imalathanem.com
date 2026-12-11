@@ -1,3 +1,5 @@
+import { InviteMemberDialog } from '@/components/team/InviteMemberDialog'
+import type { StepMember } from '@/types/work-order.types'
 import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
@@ -44,6 +46,7 @@ export type StepMemberSelectProps =
  */
 export function StepMemberSelect(props: StepMemberSelectProps) {
   const { stepKey, id, label, disabled, error, addLabel } = props
+  const [inviteMember, setInviteMember] = useState<StepMember | null>(null)
   const [adding, setAdding] = useState(false)
   const { profile } = useAuth()
   const canAddMember = canManageTeam(profile?.user)
@@ -189,6 +192,7 @@ export function StepMemberSelect(props: StepMemberSelectProps) {
           stepKey={stepKey}
           title={addLabel}
           onCreated={(member) => {
+            setInviteMember(member)
             if (props.multiple) {
               if (!props.value.includes(member.id)) {
                 props.onChange([...props.value, member.id])
@@ -199,6 +203,12 @@ export function StepMemberSelect(props: StepMemberSelectProps) {
           }}
         />
       ) : null}
+      {inviteMember && (
+        <InviteMemberDialog
+          member={inviteMember}
+          onClose={() => setInviteMember(null)}
+        />
+      )}
     </div>
   )
 }

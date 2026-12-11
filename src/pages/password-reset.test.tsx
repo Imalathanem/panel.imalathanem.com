@@ -38,7 +38,7 @@ describe('şifremi unuttum', () => {
     renderAt('/sifremi-unuttum')
     const user = userEvent.setup()
 
-    await user.type(screen.getByLabelText('E-posta'), 'ali@ornek.com')
+    await user.type(screen.getByLabelText('E-posta veya cep telefonu'), 'ali@ornek.com')
     await user.click(
       screen.getByRole('button', { name: 'Sıfırlama bağlantısı gönder' }),
     )

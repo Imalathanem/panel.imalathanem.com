@@ -101,6 +101,8 @@ export interface WorkOrderStep {
 
 /** Adım ataması için ekip listesi satırı (GET /work-orders/step-members/:key). */
 export interface StepMember {
+  email?: string
+  phone?: string
   id: string
   name: string
   role: UserRole

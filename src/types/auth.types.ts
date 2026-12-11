@@ -24,6 +24,7 @@ export interface OrganizationBilling {
 }
 
 export interface User {
+  invitationPending?: boolean
   id: string
   name: string
   email: string

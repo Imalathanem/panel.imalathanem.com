@@ -128,12 +128,11 @@ export const workOrdersService = {
       name: string
       email: string
       phone: string
-      password: string
     },
   ): Promise<StepMember> {
     const response = await apiClient.post<StepMember>(
       `/work-orders/step-members/${key}`,
-      payload,
+      { ...payload, email: payload.email || undefined, phone: payload.phone || undefined },
     )
     return response.data
   },

@@ -1,3 +1,4 @@
+import type { User } from '@/types/auth.types'
 import { useState } from 'react'
 import { RolePicker } from './RolePicker'
 import { RoleEditorDialog } from './RoleEditorDialog'
@@ -21,6 +22,7 @@ interface AddMemberDialogProps {
   onOpenChange: (open: boolean) => void
   catalog: RoleCatalog
   roles: RoleOption[]
+  onCreated: (member: User) => void
 }
 
 export function AddMemberDialog({
@@ -28,6 +30,7 @@ export function AddMemberDialog({
   onOpenChange,
   catalog,
   roles,
+  onCreated,
 }: AddMemberDialogProps) {
   const [editorOpen, setEditorOpen] = useState(false)
   const queryClient = useQueryClient()
@@ -44,23 +47,22 @@ export function AddMemberDialog({
       name: '',
       email: '',
       phone: '',
-      password: '',
       role: '',
     },
   })
 
   const createMutation = useMutation({
     mutationFn: usersService.create,
-    onSuccess: async () => {
+    onSuccess: (member) => {
       reset({
         name: '',
         email: '',
         phone: '',
-        password: '',
         role: '',
       })
       toast.success('Ekip üyesi eklendi')
-      await queryClient.invalidateQueries({ queryKey: ['users'] })
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+      onCreated(member)
       onOpenChange(false)
     },
   })
@@ -91,7 +93,7 @@ export function AddMemberDialog({
               <FormField
                 {...field}
                 id="member-email"
-                label="E-posta"
+                label="E-posta (isteğe bağlı)"
                 type="email"
                 error={errors.email?.message}
               />
@@ -104,21 +106,8 @@ export function AddMemberDialog({
               <FormField
                 {...field}
                 id="member-phone"
-                label="Telefon"
+                label="Telefon (isteğe bağlı)"
                 error={errors.phone?.message}
-              />
-            )}
-          />
-          <Controller
-            name="password"
-            control={control}
-            render={({ field }) => (
-              <FormField
-                {...field}
-                id="member-password"
-                label="Şifre"
-                type="password"
-                error={errors.password?.message}
               />
             )}
           />

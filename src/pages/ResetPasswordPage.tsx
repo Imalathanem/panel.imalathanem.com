@@ -24,7 +24,11 @@ const resetSchema = z
 type ResetFormValues = z.infer<typeof resetSchema>
 
 /** E-postadaki bağlantı buraya gelir: /sifre-sifirla?token=... */
-export function ResetPasswordPage() {
+export function ResetPasswordPage({
+  invitation = false,
+}: {
+  invitation?: boolean
+}) {
   const [params] = useSearchParams()
   const token = params.get('token') ?? ''
   const navigate = useNavigate()
@@ -40,9 +44,15 @@ export function ResetPasswordPage() {
 
   const mutation = useMutation({
     mutationFn: (values: ResetFormValues) =>
-      authService.resetPassword(token, values.newPassword),
+      invitation
+        ? authService.acceptInvitation(token, values.newPassword)
+        : authService.resetPassword(token, values.newPassword),
     onSuccess: () => {
-      toast.success('Şifreniz değişti. Yeni şifrenizle giriş yapın.')
+      toast.success(
+        invitation
+          ? 'Davet kabul edildi. Şifrenizle giriş yapın.'
+          : 'Şifreniz değişti. Yeni şifrenizle giriş yapın.',
+      )
       navigate('/giris', { replace: true })
     },
   })
@@ -56,24 +66,29 @@ export function ResetPasswordPage() {
   if (!token) {
     return (
       <AuthLayout
-        title="Yeni şifre"
-        subtitle="Şifre sıfırlama bağlantısı eksik veya bozuk."
+        title={invitation ? 'Davetinizi kabul edin' : 'Yeni şifre'}
+        subtitle={
+          invitation
+            ? 'Davet bağlantısı eksik veya bozuk.'
+            : 'Şifre sıfırlama bağlantısı eksik veya bozuk.'
+        }
         footer={footer}
       >
         <p className="text-sm text-muted-foreground">
-          Bağlantı eksik görünüyor. E-postadaki bağlantıyı tam olarak açın ya da
-          yeni bir bağlantı isteyin.
+          Gönderilen bağlantıyı tam olarak açın veya yeni bir bağlantı isteyin.
         </p>
-        <Button asChild className="mt-4 w-full" size="lg">
-          <Link to="/sifremi-unuttum">Yeni bağlantı iste</Link>
-        </Button>
+        {!invitation && (
+          <Button asChild className="mt-4 w-full" size="lg">
+            <Link to="/sifremi-unuttum">Yeni bağlantı iste</Link>
+          </Button>
+        )}
       </AuthLayout>
     )
   }
 
   return (
     <AuthLayout
-      title="Yeni şifre"
+      title={invitation ? 'Davetinizi kabul edin' : 'Yeni şifre'}
       subtitle="Hesabınız için yeni bir şifre belirleyin."
       footer={footer}
     >

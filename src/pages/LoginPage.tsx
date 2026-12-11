@@ -61,9 +61,9 @@ export function LoginPage() {
             <FormField
               {...field}
               id="email"
-              label="E-posta"
-              type="email"
-              autoComplete="email"
+              label="E-posta veya cep telefonu"
+              type="text"
+              autoComplete="username"
               placeholder="ornek@imalathane.com"
               error={errors.email?.message}
             />

@@ -130,6 +130,7 @@ function App() {
           <Route path="/sifremi-unuttum" element={<ForgotPasswordPage />} />
         </Route>
         {/* Oturum açıkken de açılabilir: bağlantı e-postadan gelir. */}
+        <Route path="/davet" element={<ResetPasswordPage invitation />} />
         <Route path="/sifre-sifirla" element={<ResetPasswordPage />} />
 
         <Route element={<ProtectedRoute />}>

@@ -1,3 +1,4 @@
+import { loginIdentityField } from '@/schemas/auth.schema'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
@@ -10,10 +11,7 @@ import { Button } from '@/components/ui/button'
 import { authService } from '@/services/auth.service'
 
 const forgotSchema = z.object({
-  email: z
-    .string()
-    .min(1, 'E-posta zorunludur')
-    .email('Geçerli bir e-posta adresi girin'),
+  email: loginIdentityField,
 })
 
 type ForgotFormValues = z.infer<typeof forgotSchema>
@@ -40,7 +38,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthLayout
       title="Şifremi unuttum"
-      subtitle="E-posta adresinizi girin, şifre sıfırlama bağlantısı gönderelim."
+      subtitle="E-posta adresinizi veya cep telefonu numaranızı girin, şifre sıfırlama bağlantısı gönderelim."
       footer={
         <Link className="font-medium text-foreground underline" to="/giris">
           Girişe dön
@@ -52,8 +50,8 @@ export function ForgotPasswordPage() {
           role="status"
           className="rounded-md bg-muted px-3 py-3 text-sm leading-relaxed"
         >
-          Bu adres kayıtlıysa sıfırlama bağlantısı gönderdik. Gelen kutunuzu
-          (ve gereksiz klasörünü) kontrol edin. Bağlantı 30 dakika geçerlidir.
+          Girdiğiniz e-posta veya cep telefonu kayıtlıysa bir sıfırlama
+          bağlantısı gönderdik. Bağlantı 30 dakika geçerlidir.
         </p>
       ) : (
         <form
@@ -67,9 +65,9 @@ export function ForgotPasswordPage() {
               <FormField
                 {...field}
                 id="forgot-email"
-                label="E-posta"
-                type="email"
-                autoComplete="email"
+                label="E-posta veya cep telefonu"
+                type="text"
+                autoComplete="username"
                 placeholder="ornek@imalathane.com"
                 error={errors.email?.message}
               />

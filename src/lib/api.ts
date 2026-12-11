@@ -101,6 +101,7 @@ const AUTH_PATHS = [
   '/auth/refresh',
   '/auth/forgot-password',
   '/auth/reset-password',
+  '/auth/accept-invitation',
 ]
 
 apiClient.interceptors.response.use(
