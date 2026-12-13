@@ -9,7 +9,13 @@ interface StatTileProps {
   className?: string
 }
 
-function StatTile({ label, value, hint, icon: Icon, className }: StatTileProps) {
+function StatTile({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  className,
+}: StatTileProps) {
   return (
     <div
       className={cn(

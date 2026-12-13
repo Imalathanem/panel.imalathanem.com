@@ -164,4 +164,40 @@ describe('teklif hazırlama', () => {
     const payload = vi.mocked(workOrdersService.addQuote).mock.calls[0][1]
     expect(payload).not.toHaveProperty('lines')
   })
+
+  it('serbest kalem başlık ve fiyatla productId olmadan gönderilir', async () => {
+    const user = userEvent.setup()
+    renderQuotes()
+
+    await user.click(screen.getByRole('button', { name: /Teklif hazırla/ }))
+    await user.click(screen.getByRole('button', { name: 'Serbest' }))
+
+    // Başlık boşken kayıt engellenir.
+    await user.click(screen.getByRole('button', { name: 'Teklifi kaydet' }))
+    expect(await screen.findByText('Başlık girin')).toBeInTheDocument()
+    expect(workOrdersService.addQuote).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText('Başlık'), 'Montaj işçiliği')
+    await user.clear(screen.getByLabelText('Adet'))
+    await user.type(screen.getByLabelText('Adet'), '2')
+    await user.type(screen.getByLabelText(/Birim fiyat/), '750')
+    await user.click(screen.getByRole('button', { name: 'Teklifi kaydet' }))
+
+    await waitFor(() =>
+      expect(workOrdersService.addQuote).toHaveBeenCalledWith(
+        'wo1',
+        expect.objectContaining({
+          lines: [
+            expect.objectContaining({
+              productId: null,
+              productName: 'Montaj işçiliği',
+              unit: 'adet',
+              quantity: 2,
+              unitPrice: 750,
+            }),
+          ],
+        }),
+      ),
+    )
+  })
 })

@@ -27,7 +27,10 @@ describe('süreç adımı sırası', () => {
     const onChange = vi.fn()
 
     render(
-      <ProcessStepPicker value={['montaj', 'olcu', 'imalat']} onChange={onChange} />,
+      <ProcessStepPicker
+        value={['montaj', 'olcu', 'imalat']}
+        onChange={onChange}
+      />,
     )
 
     await user.click(screen.getByText('Ölçü'))

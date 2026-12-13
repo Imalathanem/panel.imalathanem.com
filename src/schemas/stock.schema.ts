@@ -12,9 +12,7 @@ const stockFields = z.object({
   unit: z.enum(STOCK_UNITS, {
     errorMap: () => ({ message: 'Birim seçin' }),
   }),
-  units: z
-    .array(z.enum(STOCK_UNITS))
-    .min(1, 'En az bir birim seçin'),
+  units: z.array(z.enum(STOCK_UNITS)).min(1, 'En az bir birim seçin'),
   minLevel: z.coerce.number().min(0, 'Minimum seviye gerekli'),
   unitPrices: unitPricesSchema,
   location: z.string().trim().max(120, 'Raf / konum en fazla 120 karakter'),

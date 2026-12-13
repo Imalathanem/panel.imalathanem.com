@@ -93,7 +93,10 @@ export function UnitPicker({
           İş emri açılırken bu birimlerden biri seçilir.
         </p>
         {unitsError ? (
-          <p id={`${idPrefix}-units-error`} className="text-sm text-destructive">
+          <p
+            id={`${idPrefix}-units-error`}
+            className="text-sm text-destructive"
+          >
             {unitsError}
           </p>
         ) : null}

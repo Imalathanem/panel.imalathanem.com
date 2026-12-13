@@ -1,4 +1,9 @@
-import type { StockItem, StockTone, StockUnit, StockUnitPrices } from '@/types/stock.types'
+import type {
+  StockItem,
+  StockTone,
+  StockUnit,
+  StockUnitPrices,
+} from '@/types/stock.types'
 
 export const STOCK_UNIT_LABELS: Record<StockUnit, string> = {
   adet: 'adet',
@@ -14,7 +19,9 @@ export const STOCK_TONE_LABELS: Record<StockTone, string> = {
   tukendi: 'Tükendi',
 }
 
-export function stockTone(item: Pick<StockItem, 'quantity' | 'minLevel'>): StockTone {
+export function stockTone(
+  item: Pick<StockItem, 'quantity' | 'minLevel'>,
+): StockTone {
   if (item.quantity <= 0) return 'tukendi'
   if (item.quantity <= item.minLevel) return 'kritik'
   return 'yeterli'

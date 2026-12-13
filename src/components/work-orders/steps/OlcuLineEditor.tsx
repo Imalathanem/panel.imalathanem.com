@@ -108,6 +108,7 @@ export function OlcuLineEditor({
             errors={errors.lines?.[index]}
             readOnly={readOnly}
             priceOptional={isOlcu}
+            allowFree={!isOlcu}
             canRemove={fields.length > 1}
             onRemove={() => {
               remove(index)
@@ -142,6 +143,7 @@ function OlcuLineRow({
   errors,
   readOnly,
   priceOptional,
+  allowFree,
   canRemove,
   onRemove,
   onDirtyChange,
@@ -152,6 +154,8 @@ function OlcuLineRow({
   errors?: FieldErrors<MeasuredLinesForm['lines']>[number]
   readOnly: boolean
   priceOptional: boolean
+  /** Teklif kalemi stok kartı yerine elle başlık ve fiyatla girilebilir. */
+  allowFree: boolean
   canRemove: boolean
   onRemove: () => void
   onDirtyChange: (dirty: boolean) => void
@@ -161,16 +165,19 @@ function OlcuLineRow({
   const lineDiscount = olcuLineDiscount(line)
   const measure = olcuLineMeasure(line)
   const unit = line.unit
-  const hasProduct = Boolean(line.productName.trim())
+  const isFree = allowFree && line.free
+  const hasProduct = isFree || Boolean(line.productName.trim())
   const hasPrice = line.unitPrice !== ''
 
   const availableUnits = line.productUnits?.length ? line.productUnits : []
 
-  const showUnitSelect = hasProduct && availableUnits.length > 1
+  const showUnitSelect = !isFree && hasProduct && availableUnits.length > 1
   const singleUnit =
-    hasProduct && availableUnits.length === 1 ? availableUnits[0] : null
+    !isFree && hasProduct && availableUnits.length === 1
+      ? availableUnits[0]
+      : null
 
-  const pickedProduct: PickedProduct | null = hasProduct
+  const pickedProduct: PickedProduct | null = line.productName.trim()
     ? {
         id: line.productId,
         name: line.productName,
@@ -194,6 +201,19 @@ function OlcuLineRow({
     setValue(`lines.${index}.discountValue`, '')
   }
 
+  const handleSourceChange = (free: boolean) => {
+    if (free === line.free) return
+    onDirtyChange(true)
+    setValue(`lines.${index}.free`, free)
+    setValue(`lines.${index}.productId`, '')
+    setValue(`lines.${index}.productName`, '')
+    setValue(`lines.${index}.productUnits`, free ? ['adet'] : [])
+    setValue(`lines.${index}.productUnitPrices`, {})
+    resetMeasurementFields()
+    setValue(`lines.${index}.unit`, 'adet')
+    if (free) setValue(`lines.${index}.quantity`, 1)
+  }
+
   const handleUnitChange = (next: StockUnit) => {
     onDirtyChange(true)
     if (next === 'metrekare' || next === 'metre') {
@@ -212,7 +232,7 @@ function OlcuLineRow({
           <p className="mono text-xs font-semibold text-muted-foreground">
             {priceOptional ? 'Satır' : 'Kalem'} {index + 1}
           </p>
-          {hasProduct ? (
+          {line.productName.trim() ? (
             <p className="mt-0.5 text-sm font-medium">{line.productName}</p>
           ) : null}
         </div>
@@ -230,33 +250,81 @@ function OlcuLineRow({
       </div>
 
       <div className="space-y-4">
-        <ProductPicker
-          id={`olcu-line-product-${index}`}
-          label="Ürün"
-          value={pickedProduct}
-          error={errors?.productName?.message}
-          onChange={(product) => {
-            onDirtyChange(true)
-            if (!product) {
-              setValue(`lines.${index}.productId`, '')
-              setValue(`lines.${index}.productName`, '')
-              setValue(`lines.${index}.productUnits`, [])
-              setValue(`lines.${index}.productUnitPrices`, {})
+        {allowFree && !readOnly ? (
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label={`Kalem ${index + 1} kaynağı`}
+          >
+            <Button
+              type="button"
+              size="sm"
+              variant={isFree ? 'outline' : 'default'}
+              aria-pressed={!isFree}
+              onClick={() => handleSourceChange(false)}
+            >
+              Stoktan
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={isFree ? 'default' : 'outline'}
+              aria-pressed={isFree}
+              onClick={() => handleSourceChange(true)}
+            >
+              Serbest
+            </Button>
+          </div>
+        ) : null}
+
+        {isFree ? (
+          <Controller
+            name={`lines.${index}.productName`}
+            control={control}
+            render={({ field }) => (
+              <FormField
+                {...field}
+                id={`olcu-line-title-${index}`}
+                label="Başlık"
+                placeholder="Örn. Montaj işçiliği"
+                disabled={readOnly}
+                error={errors?.productName?.message}
+                onChange={(event) => {
+                  onDirtyChange(true)
+                  field.onChange(event.target.value)
+                }}
+              />
+            )}
+          />
+        ) : (
+          <ProductPicker
+            id={`olcu-line-product-${index}`}
+            label="Ürün"
+            value={pickedProduct}
+            error={errors?.productName?.message}
+            onChange={(product) => {
+              onDirtyChange(true)
+              if (!product) {
+                setValue(`lines.${index}.productId`, '')
+                setValue(`lines.${index}.productName`, '')
+                setValue(`lines.${index}.productUnits`, [])
+                setValue(`lines.${index}.productUnitPrices`, {})
+                resetMeasurementFields()
+                return
+              }
+
+              setValue(`lines.${index}.productId`, product.id)
+              setValue(`lines.${index}.productName`, product.name)
+              setValue(`lines.${index}.productUnits`, product.units)
+              setValue(`lines.${index}.productUnitPrices`, product.unitPrices)
               resetMeasurementFields()
-              return
-            }
 
-            setValue(`lines.${index}.productId`, product.id)
-            setValue(`lines.${index}.productName`, product.name)
-            setValue(`lines.${index}.productUnits`, product.units)
-            setValue(`lines.${index}.productUnitPrices`, product.unitPrices)
-            resetMeasurementFields()
-
-            const firstUnit = product.units[0] ?? 'adet'
-            setValue(`lines.${index}.unit`, firstUnit)
-            applyUnitPrice(firstUnit, product.unitPrices)
-          }}
-        />
+              const firstUnit = product.units[0] ?? 'adet'
+              setValue(`lines.${index}.unit`, firstUnit)
+              applyUnitPrice(firstUnit, product.unitPrices)
+            }}
+          />
+        )}
 
         {!hasProduct ? (
           <p className="rounded-md border border-dashed border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">

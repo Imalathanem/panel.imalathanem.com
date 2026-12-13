@@ -24,7 +24,10 @@ describe('cihaz adi', () => {
       'Firefox · Mac',
     ],
     // HTTP başlığı ASCII olmak zorunda: uygulama bu biçimi gönderir.
-    ['Imalathanem Mobil (iPhone 15; iOS 18.1)', 'İmalathanem Mobil · iPhone 15'],
+    [
+      'Imalathanem Mobil (iPhone 15; iOS 18.1)',
+      'İmalathanem Mobil · iPhone 15',
+    ],
     ['Imalathanem Mobil (Pixel 8; Android 15)', 'İmalathanem Mobil · Pixel 8'],
     ['okhttp/4.12.0', 'Bilinmeyen cihaz'],
     ['', 'Bilinmeyen cihaz'],

@@ -54,9 +54,10 @@ describe('şifre değiştirme formu', () => {
     await fill('Eski1234', 'YeniSifre99', 'YeniSifre99')
 
     await waitFor(() =>
-      expect(vi.mocked(authService.changePassword).mock.calls[0]?.[0]).toEqual(
-        { currentPassword: 'Eski1234', newPassword: 'YeniSifre99' },
-      ),
+      expect(vi.mocked(authService.changePassword).mock.calls[0]?.[0]).toEqual({
+        currentPassword: 'Eski1234',
+        newPassword: 'YeniSifre99',
+      }),
     )
   })
 

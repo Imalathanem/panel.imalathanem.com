@@ -20,7 +20,10 @@ const SYSTEMS: Array<[RegExp, string]> = [
   [/Linux/, 'Linux'],
 ]
 
-function match(userAgent: string, rules: Array<[RegExp, string]>): string | null {
+function match(
+  userAgent: string,
+  rules: Array<[RegExp, string]>,
+): string | null {
   return rules.find(([pattern]) => pattern.test(userAgent))?.[1] ?? null
 }
 

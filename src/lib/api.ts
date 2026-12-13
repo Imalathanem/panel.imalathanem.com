@@ -137,7 +137,8 @@ export function getApiErrorMessage(error: unknown): string {
     if (error.response?.status === 429) {
       const message = error.response.data?.message
       // Genel istek sinirlayici Ingilizce doner; hesap kilidi kendi mesajini verir.
-      return typeof message === 'string' && !message.startsWith('ThrottlerException')
+      return typeof message === 'string' &&
+        !message.startsWith('ThrottlerException')
         ? message
         : 'Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.'
     }

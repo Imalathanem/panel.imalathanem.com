@@ -7,6 +7,7 @@ import type {
   CreateWorkOrderInput,
   StepMember,
   WorkOrder,
+  WorkOrderCollection,
   WorkOrderListParams,
   WorkOrderStats,
   WorkOrderStatus,
@@ -41,6 +42,14 @@ export const workOrdersService = {
 
   async getById(id: string): Promise<WorkOrder> {
     const response = await apiClient.get<WorkOrder>(`/work-orders/${id}`)
+    return response.data
+  },
+
+  /** Onaylı teklif yoksa null. */
+  async getCollection(id: string): Promise<WorkOrderCollection | null> {
+    const response = await apiClient.get<WorkOrderCollection | null>(
+      `/work-orders/${id}/collection`,
+    )
     return response.data
   },
 
@@ -132,7 +141,11 @@ export const workOrdersService = {
   ): Promise<StepMember> {
     const response = await apiClient.post<StepMember>(
       `/work-orders/step-members/${key}`,
-      { ...payload, email: payload.email || undefined, phone: payload.phone || undefined },
+      {
+        ...payload,
+        email: payload.email || undefined,
+        phone: payload.phone || undefined,
+      },
     )
     return response.data
   },

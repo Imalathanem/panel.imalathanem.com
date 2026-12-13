@@ -8,6 +8,16 @@ export interface Organization {
   processConfiguredAt: string | null
   availableRoles: MemberRole[]
   billing: OrganizationBilling | null
+  subscription: OrganizationSubscription
+}
+
+/** paid: ödeme işaretli; trial: 15 günlük deneme; free: yalnızca puantaj + reklam. */
+export type OrganizationPlan = 'paid' | 'trial' | 'free'
+
+export interface OrganizationSubscription {
+  plan: OrganizationPlan
+  trialEndsAt: string
+  paidUntil: string | null
 }
 
 export interface OrganizationBilling {
@@ -62,6 +72,8 @@ export interface AuthProfile {
 export interface ApiErrorResponse {
   message: string | string[]
   statusCode: number
+  /** Ornegin PLAN_REQUIRED: deneme bitti, modul ucretli. */
+  code?: string
 }
 
 /** Tüm liste uçlarının ortak yanıt zarfı. */

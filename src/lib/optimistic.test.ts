@@ -54,7 +54,9 @@ describe('optimistik liste guncellemeleri', () => {
       name: 'Yeni',
     })
 
-    expect(queryClient.getQueryData<Paginated<Row>>(first)?.items).toHaveLength(1)
+    expect(queryClient.getQueryData<Paginated<Row>>(first)?.items).toHaveLength(
+      1,
+    )
     expect(
       queryClient.getQueryData<Paginated<Row>>(second)?.items,
     ).toHaveLength(1)

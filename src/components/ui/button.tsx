@@ -5,7 +5,8 @@ import { cn } from '@/lib/utils'
 import { buttonVariants } from './button-variants'
 
 interface ButtonProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
+  extends
+    ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean
 }

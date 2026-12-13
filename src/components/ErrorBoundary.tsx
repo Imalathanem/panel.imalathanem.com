@@ -41,7 +41,9 @@ export class ErrorBoundary extends Component<
     return (
       <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed border-border px-6 py-16 text-center">
         <div>
-          <h2 className="font-semibold tracking-tight">Bir şeyler ters gitti</h2>
+          <h2 className="font-semibold tracking-tight">
+            Bir şeyler ters gitti
+          </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Bu ekran yüklenemedi. Tekrar deneyebilir veya panele dönebilirsiniz.
           </p>

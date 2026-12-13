@@ -9,7 +9,9 @@ export function stepText(value: unknown): string {
 
 /** `<input type="date">` YYYY-MM-DD ister; girilmemişse boş. */
 export function toDateInput(value: unknown): string {
-  return typeof value === 'string' && value.length >= 10 ? value.slice(0, 10) : ''
+  return typeof value === 'string' && value.length >= 10
+    ? value.slice(0, 10)
+    : ''
 }
 
 function assigneeIdOf(item: unknown): string {
@@ -78,4 +80,3 @@ export function formatAssigneeNames(
 
   return stepText(data.assigneeName)
 }
-

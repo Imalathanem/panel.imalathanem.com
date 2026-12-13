@@ -38,7 +38,9 @@ describe('Pagination', () => {
     expect(screen.getByRole('button', { name: /sonraki/i })).toBeEnabled()
     unmount()
 
-    render(<Pagination page={3} pageSize={5} total={14} onPageChange={vi.fn()} />)
+    render(
+      <Pagination page={3} pageSize={5} total={14} onPageChange={vi.fn()} />,
+    )
     expect(screen.getByRole('button', { name: /önceki/i })).toBeEnabled()
     expect(screen.getByRole('button', { name: /sonraki/i })).toBeDisabled()
   })
@@ -46,7 +48,12 @@ describe('Pagination', () => {
   it('sayfa degisimini bildirir', async () => {
     const onPageChange = vi.fn()
     render(
-      <Pagination page={2} pageSize={5} total={14} onPageChange={onPageChange} />,
+      <Pagination
+        page={2}
+        pageSize={5}
+        total={14}
+        onPageChange={onPageChange}
+      />,
     )
 
     await userEvent.click(screen.getByRole('button', { name: /sonraki/i }))

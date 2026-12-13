@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { getAccessToken, hasSessionHint } from '@/lib/api'
 import type { User } from '@/types/auth.types'
 import { canManageTeam } from '@/lib/permissions'
+import { hasFullAccess } from '@/lib/plan'
 import { authService } from '@/services/auth.service'
 
 /** Bellekte token ya da onceki oturum ipucu varsa sunucuya sormaya deger. */
@@ -100,4 +101,29 @@ export function PermissionRoute({ allow }: { allow: (user: User) => boolean }) {
   const user = query.data?.user ?? profile?.user
   if (!user) return null
   return allow(user) ? <Outlet /> : <Navigate to="/" replace />
+}
+
+/**
+ * Deneme bitmis ucretsiz firmalari ucretli modullerden uzak tutar. Asil kilit
+ * API'de; bu yalnizca kullaniciyi 403 yigini yerine aciklamaya goturur.
+ */
+export function PaidRoute({
+  redirectTo = '/abonelik',
+}: {
+  redirectTo?: string
+}) {
+  const { profile } = useAuth()
+  const query = useQuery({
+    queryKey: ['auth', 'me'],
+    queryFn: authService.getProfile,
+    staleTime: 60_000,
+  })
+
+  const organization = query.data?.organization ?? profile?.organization
+  if (!organization) return null
+  return hasFullAccess(organization) ? (
+    <Outlet />
+  ) : (
+    <Navigate to={redirectTo} replace />
+  )
 }

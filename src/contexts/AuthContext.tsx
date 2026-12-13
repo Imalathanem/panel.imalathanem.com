@@ -1,10 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import {
-  useCallback,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { authService } from '@/services/auth.service'
 import type { AuthProfile } from '@/types/auth.types'
 import { AuthContext, type AuthContextValue } from './auth-context'

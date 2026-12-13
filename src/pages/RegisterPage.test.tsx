@@ -66,9 +66,10 @@ describe('kayıt sayfası', () => {
     await user.click(screen.getByRole('button', { name: 'Kayıt ol' }))
 
     await waitFor(() =>
-      expect(vi.mocked(authService.register).mock.calls[0]?.[0]).toMatchObject(
-        { email: 'ali@ornek.com', acceptTerms: true },
-      ),
+      expect(vi.mocked(authService.register).mock.calls[0]?.[0]).toMatchObject({
+        email: 'ali@ornek.com',
+        acceptTerms: true,
+      }),
     )
   })
 

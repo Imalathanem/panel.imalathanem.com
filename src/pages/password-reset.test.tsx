@@ -38,7 +38,10 @@ describe('şifremi unuttum', () => {
     renderAt('/sifremi-unuttum')
     const user = userEvent.setup()
 
-    await user.type(screen.getByLabelText('E-posta veya cep telefonu'), 'ali@ornek.com')
+    await user.type(
+      screen.getByLabelText('E-posta veya cep telefonu'),
+      'ali@ornek.com',
+    )
     await user.click(
       screen.getByRole('button', { name: 'Sıfırlama bağlantısı gönder' }),
     )
@@ -101,8 +104,6 @@ describe('yeni şifre belirleme', () => {
 
     await fill('YeniSifre77', 'YeniSifre77')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /süresi dolmuş/,
-    )
+    expect(await screen.findByRole('alert')).toHaveTextContent(/süresi dolmuş/)
   })
 })

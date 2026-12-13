@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
+import { hasFullAccess } from '@/lib/plan'
 import { PROCESS_STEP_LABELS, PROCESS_STEPS } from '@/lib/process'
 import { cn } from '@/lib/utils'
 import { SOON_ITEMS, visibleNavItems } from './nav-items'
@@ -15,7 +16,10 @@ interface SidebarProps {
 
 export function Sidebar({ open, onClose, collapsed }: SidebarProps) {
   const { profile } = useAuth()
-  const items = visibleNavItems(profile?.user)
+  const items = visibleNavItems(
+    profile?.user,
+    hasFullAccess(profile?.organization),
+  )
   const steps = profile?.organization.processSteps ?? []
   const orderedSteps = PROCESS_STEPS.filter((step) => steps.includes(step))
 

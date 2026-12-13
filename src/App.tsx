@@ -3,6 +3,7 @@ import {
   canViewStock,
   canPrintQuotes,
   canViewAccounts,
+  canViewAttendance,
   canManageAccounts,
   canViewReports,
 } from '@/lib/permissions'
@@ -18,6 +19,7 @@ import {
   GuestRoute,
   OwnerRoute,
   ProtectedRoute,
+  PaidRoute,
   PermissionRoute,
 } from '@/routes/guards'
 
@@ -29,6 +31,14 @@ import {
 const AccountDetailPage = lazy(() =>
   import('@/pages/AccountDetailPage').then((m) => ({
     default: m.AccountDetailPage,
+  })),
+)
+const AttendancePage = lazy(() =>
+  import('@/pages/AttendancePage').then((m) => ({ default: m.AttendancePage })),
+)
+const SubscriptionPage = lazy(() =>
+  import('@/pages/SubscriptionPage').then((m) => ({
+    default: m.SubscriptionPage,
   })),
 )
 const AccountsPage = lazy(() =>
@@ -117,7 +127,6 @@ function RouteFallback() {
   )
 }
 
-
 function App() {
   return (
     <Suspense fallback={<RouteFallback />}>
@@ -133,65 +142,75 @@ function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route path="/onboarding" element={<OnboardingPage />} />
-          {/* Teklif çıktısı panel kabuğu olmadan açılır (yazdırma/PDF). */}
-          <Route element={<PermissionRoute allow={canPrintQuotes} />}>
-            <Route
-              path="/is-emirleri/:id/teklif/:quoteId"
-              element={<QuotePrintPage />}
-            />
-          </Route>
-          <Route element={<PermissionRoute allow={canViewAccounts} />}>
-            <Route
-              path="/cari/faturalar/:id/yazdir"
-              element={<InvoicePrintPage />}
-            />
-          </Route>
-          <Route element={<AppShell />}>
-            <Route path="/" element={<DashboardPage />} />
-            <Route element={<PermissionRoute allow={canReadWorkOrders} />}>
-              <Route path="/is-emirleri" element={<WorkOrdersPage />} />
+          <Route element={<PaidRoute />}>
+            {/* Teklif çıktısı panel kabuğu olmadan açılır (yazdırma/PDF). */}
+            <Route element={<PermissionRoute allow={canPrintQuotes} />}>
               <Route
-                path="/is-emirleri/:id"
-                element={<WorkOrderDetailPage />}
-              />
-            </Route>
-            <Route element={<PermissionRoute allow={canViewStock} />}>
-              <Route path="/stok" element={<StockPage />} />
-              <Route path="/stok/:id" element={<StockDetailPage />} />
-            </Route>
-            <Route path="/guvenlik" element={<SecurityPage />} />
-            <Route element={<PermissionRoute allow={canViewReports} />}>
-              <Route path="/rapor" element={<ReportsPage />} />
-            </Route>
-            <Route element={<PermissionRoute allow={canManageAccounts} />}>
-              <Route
-                path="/cari/faturalar/yeni"
-                element={<InvoiceFormPage />}
-              />
-              <Route
-                path="/cari/faturalar/:id/duzenle"
-                element={<InvoiceFormPage />}
+                path="/is-emirleri/:id/teklif/:quoteId"
+                element={<QuotePrintPage />}
               />
             </Route>
             <Route element={<PermissionRoute allow={canViewAccounts} />}>
-              <Route path="/cari/faturalar" element={<InvoicesPage />} />
               <Route
-                path="/cari/faturalar/:id"
-                element={<InvoiceDetailPage />}
+                path="/cari/faturalar/:id/yazdir"
+                element={<InvoicePrintPage />}
               />
-              <Route path="/cari/tahsilat" element={<PaymentsPage />} />
-              <Route path="/cari/kasa" element={<CashAccountsPage />} />
-              <Route
-                path="/cari/kasa/:id"
-                element={<CashAccountDetailPage />}
-              />
-              <Route path="/cari" element={<AccountsPage />} />
-              <Route path="/cari/:id" element={<AccountDetailPage />} />
             </Route>
-            <Route element={<OwnerRoute />}>
-              <Route path="/denetim" element={<AuditPage />} />
-              <Route path="/ekip" element={<TeamPage />} />
-              <Route path="/ayarlar" element={<SettingsPage />} />
+          </Route>
+          <Route element={<AppShell />}>
+            <Route element={<PaidRoute redirectTo="/puantaj" />}>
+              <Route path="/" element={<DashboardPage />} />
+            </Route>
+            <Route path="/abonelik" element={<SubscriptionPage />} />
+            <Route element={<PermissionRoute allow={canViewAttendance} />}>
+              <Route path="/puantaj" element={<AttendancePage />} />
+            </Route>
+            <Route path="/guvenlik" element={<SecurityPage />} />
+            <Route element={<PaidRoute />}>
+              <Route element={<PermissionRoute allow={canReadWorkOrders} />}>
+                <Route path="/is-emirleri" element={<WorkOrdersPage />} />
+                <Route
+                  path="/is-emirleri/:id"
+                  element={<WorkOrderDetailPage />}
+                />
+              </Route>
+              <Route element={<PermissionRoute allow={canViewStock} />}>
+                <Route path="/stok" element={<StockPage />} />
+                <Route path="/stok/:id" element={<StockDetailPage />} />
+              </Route>
+              <Route element={<PermissionRoute allow={canViewReports} />}>
+                <Route path="/rapor" element={<ReportsPage />} />
+              </Route>
+              <Route element={<PermissionRoute allow={canManageAccounts} />}>
+                <Route
+                  path="/cari/faturalar/yeni"
+                  element={<InvoiceFormPage />}
+                />
+                <Route
+                  path="/cari/faturalar/:id/duzenle"
+                  element={<InvoiceFormPage />}
+                />
+              </Route>
+              <Route element={<PermissionRoute allow={canViewAccounts} />}>
+                <Route path="/cari/faturalar" element={<InvoicesPage />} />
+                <Route
+                  path="/cari/faturalar/:id"
+                  element={<InvoiceDetailPage />}
+                />
+                <Route path="/cari/tahsilat" element={<PaymentsPage />} />
+                <Route path="/cari/kasa" element={<CashAccountsPage />} />
+                <Route
+                  path="/cari/kasa/:id"
+                  element={<CashAccountDetailPage />}
+                />
+                <Route path="/cari" element={<AccountsPage />} />
+                <Route path="/cari/:id" element={<AccountDetailPage />} />
+              </Route>
+              <Route element={<OwnerRoute />}>
+                <Route path="/denetim" element={<AuditPage />} />
+                <Route path="/ekip" element={<TeamPage />} />
+                <Route path="/ayarlar" element={<SettingsPage />} />
+              </Route>
             </Route>
           </Route>
         </Route>

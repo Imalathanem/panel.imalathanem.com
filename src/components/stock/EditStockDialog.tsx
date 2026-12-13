@@ -83,8 +83,7 @@ export function EditStockDialog({
   })
 
   const unitPriceErrors = errors.unitPrices as
-    | Partial<Record<StockUnit, { message?: string }>>
-    | undefined
+    Partial<Record<StockUnit, { message?: string }>> | undefined
 
   return (
     <Dialog
@@ -145,10 +144,7 @@ export function EditStockDialog({
               units={units}
               unitPrices={unitPrices}
               errors={Object.fromEntries(
-                units.map((item) => [
-                  item,
-                  unitPriceErrors?.[item]?.message,
-                ]),
+                units.map((item) => [item, unitPriceErrors?.[item]?.message]),
               )}
               onUnitPriceChange={(unit, value) => {
                 field.onChange({ ...field.value, [unit]: value })

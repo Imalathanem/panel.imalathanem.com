@@ -44,7 +44,10 @@ describe('MonthlyBars', () => {
 
   it('erisilebilir bir etiket tasir', () => {
     render(
-      <MonthlyBars data={[{ month: '2026-01', count: 1 }]} label="Aylık hacim" />,
+      <MonthlyBars
+        data={[{ month: '2026-01', count: 1 }]}
+        label="Aylık hacim"
+      />,
     )
     expect(screen.getByRole('img', { name: 'Aylık hacim' })).toBeInTheDocument()
   })

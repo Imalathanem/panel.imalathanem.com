@@ -7,10 +7,7 @@ import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
 import { FormError } from '@/components/FormError'
-import {
-  registerSchema,
-  type RegisterFormValues,
-} from '@/schemas/auth.schema'
+import { registerSchema, type RegisterFormValues } from '@/schemas/auth.schema'
 import { LEGAL_LINKS } from '@/lib/site'
 import { authService } from '@/services/auth.service'
 

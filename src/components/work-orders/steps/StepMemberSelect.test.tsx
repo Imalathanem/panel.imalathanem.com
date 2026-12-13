@@ -127,7 +127,9 @@ describe('adım ekip seçici', () => {
     expect(
       await screen.findByRole('checkbox', { name: 'Ali Usta' }),
     ).toBeChecked()
-    expect(screen.getByRole('checkbox', { name: 'Ayşe Usta' })).not.toBeChecked()
+    expect(
+      screen.getByRole('checkbox', { name: 'Ayşe Usta' }),
+    ).not.toBeChecked()
   })
 
   it('formdan üye ekleme diyaloğunu açar', async () => {
@@ -182,7 +184,9 @@ describe('adım ekip seçici', () => {
     await waitFor(() =>
       expect(workOrdersService.createStepMember).toHaveBeenCalled(),
     )
-    expect(await screen.findByRole('dialog', { name: 'Davet et' })).toBeVisible()
+    expect(
+      await screen.findByRole('dialog', { name: 'Davet et' }),
+    ).toBeVisible()
     expect(onParentSubmit).not.toHaveBeenCalled()
   })
 })

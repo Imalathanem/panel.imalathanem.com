@@ -5,6 +5,8 @@ import type { DiscountType } from '@/types/work-order.types'
 export interface OlcuLineFormItem {
   productId: string
   productName: string
+  /** Serbest kalem: stok kartı yok, başlık elle girilir. Formda kalır, API'ye gitmez. */
+  free: boolean
   /** Form icinde birim secenekleri; API'ye gitmez. */
   productUnits: StockUnit[]
   /** Form icinde birim fiyat haritasi; API'ye gitmez. */
@@ -23,6 +25,7 @@ export function emptyOlcuLine(): OlcuLineFormItem {
   return {
     productId: '',
     productName: '',
+    free: false,
     productUnits: [],
     productUnitPrices: {},
     unit: 'adet',
@@ -137,9 +140,13 @@ export function formatOlcuMeasureTr(measure: number, unit: StockUnit): string {
 export function toOlcuFormLine(raw: unknown): OlcuLineFormItem {
   const line = (raw ?? {}) as Record<string, unknown>
   const unit = (typeof line.unit === 'string' ? line.unit : 'adet') as StockUnit
+  const productId = typeof line.productId === 'string' ? line.productId : ''
+  const productName =
+    typeof line.productName === 'string' ? line.productName : ''
   return {
-    productId: typeof line.productId === 'string' ? line.productId : '',
-    productName: typeof line.productName === 'string' ? line.productName : '',
+    productId,
+    productName,
+    free: !productId && productName.trim() !== '',
     productUnits: [unit],
     productUnitPrices: {},
     unit,

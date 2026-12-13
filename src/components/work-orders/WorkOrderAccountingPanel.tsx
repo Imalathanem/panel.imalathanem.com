@@ -20,11 +20,15 @@ import { formatKurus } from '@/lib/money'
 import { canManageAccounts, canViewAccounts } from '@/lib/permissions'
 import { accountsService } from '@/services/accounts.service'
 import { invoicesService } from '@/services/invoices.service'
+import { workOrdersService } from '@/services/work-orders.service'
+import type { WorkOrderCollection } from '@/types/work-order.types'
 import type { Invoice } from '@/types/invoice.types'
 
 interface WorkOrderAccountingPanelProps {
   customerId: string | null
   workOrderId: string
+  /** İş emri kapalı; tahsilat sonradan eksilirse uyarı gösterilir. */
+  completed?: boolean
 }
 
 /**
@@ -34,6 +38,7 @@ interface WorkOrderAccountingPanelProps {
 export function WorkOrderAccountingPanel({
   customerId,
   workOrderId,
+  completed = false,
 }: WorkOrderAccountingPanelProps) {
   const { profile } = useAuth()
   const [payInvoice, setPayInvoice] = useState<Invoice | null>(null)
@@ -49,6 +54,13 @@ export function WorkOrderAccountingPanel({
   const invoicesQuery = useQuery({
     queryKey: ['invoices', 'list', { workOrderId }],
     queryFn: () => invoicesService.list({ workOrderId }),
+    enabled: Boolean(customerId) && canRead,
+  })
+
+  // 'invoices' öneki: tahsilat ve fatura işlemleri bu anahtarı zaten yeniler.
+  const collectionQuery = useQuery({
+    queryKey: ['invoices', 'work-order-collection', workOrderId],
+    queryFn: () => workOrdersService.getCollection(workOrderId),
     enabled: Boolean(customerId) && canRead,
   })
 
@@ -120,6 +132,13 @@ export function WorkOrderAccountingPanel({
       <p className="mono text-3xl font-semibold tracking-tight">
         {formatAccountBalance(account)}
       </p>
+
+      {collectionQuery.data ? (
+        <CollectionSummary
+          collection={collectionQuery.data}
+          completed={completed}
+        />
+      ) : null}
 
       <WorkOrderInvoices
         invoices={invoicesQuery.data?.items}
@@ -230,5 +249,44 @@ function WorkOrderInvoices({
         </ul>
       )}
     </>
+  )
+}
+
+function CollectionSummary({
+  collection,
+  completed,
+}: {
+  collection: WorkOrderCollection
+  completed: boolean
+}) {
+  return (
+    <div className="mt-4 rounded-md border border-border p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-[0.6875rem] font-bold tracking-[0.1em] text-muted-foreground uppercase">
+          Tahsilat
+        </h3>
+        <StatusChip tone={collection.complete ? 'ok' : 'wait'}>
+          {collection.complete ? 'Tamamlandı' : 'Bekliyor'}
+        </StatusChip>
+      </div>
+      <p className="mono mt-2 text-sm">
+        {formatKurus(collection.collected)} / {formatKurus(collection.expected)}
+      </p>
+      {completed && !collection.complete ? (
+        <p className="mt-1 text-xs font-medium text-destructive">
+          İş emri kapalı ama tahsilat eksik; tahsilat iptal edilmiş olabilir.
+        </p>
+      ) : collection.invoiceCount === 0 ? (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Tahsilat için önce faturayı kesin. İş emri tam tahsilat olmadan
+          tamamlanamaz.
+        </p>
+      ) : !collection.complete ? (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Kalan {formatKurus(collection.remaining)}. İş emri tam tahsilat
+          olmadan tamamlanamaz.
+        </p>
+      ) : null}
+    </div>
   )
 }

@@ -1,7 +1,4 @@
-import type {
-  ProductionStatus,
-  ProductionUnit,
-} from '@/types/production.types'
+import type { ProductionStatus, ProductionUnit } from '@/types/production.types'
 
 export const PRODUCTION_STATUS_LABELS: Record<ProductionStatus, string> = {
   kuyrukta: 'Kuyrukta',

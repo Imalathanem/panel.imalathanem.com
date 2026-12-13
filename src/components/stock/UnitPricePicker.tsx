@@ -27,7 +27,8 @@ export function UnitPricePicker({
     <div className="space-y-3">
       <Label>Birim fiyatları (TL)</Label>
       <p className="text-xs text-muted-foreground">
-        Her seçili birim için ayrı fiyat girin (ör. metre ve m² farklı olabilir).
+        Her seçili birim için ayrı fiyat girin (ör. metre ve m² farklı
+        olabilir).
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         {units.map((unit) => (

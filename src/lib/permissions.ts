@@ -52,3 +52,10 @@ export const canManageAccounts = (subject: Subject) =>
   hasAccess(subject, 'finance.write', 'teklif')
 export const canViewOperations = (subject: Subject) =>
   canReadWorkOrders(subject) && canViewStock(subject)
+
+// Puantaj preset rollere acik degil: sahip ve izin verilen ozel roller.
+export const canViewAttendance = (subject: Subject) =>
+  hasAccess(subject, 'attendance.read')
+
+export const canManageAttendance = (subject: Subject) =>
+  hasAccess(subject, 'attendance.write')

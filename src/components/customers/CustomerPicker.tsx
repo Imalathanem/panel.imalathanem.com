@@ -208,7 +208,9 @@ function CustomerOptions({
         >
           <Plus className="size-4 shrink-0" aria-hidden="true" />
           <span className="truncate">
-            {search.trim() ? `“${search.trim()}” adıyla yeni müşteri` : 'Yeni müşteri'}
+            {search.trim()
+              ? `“${search.trim()}” adıyla yeni müşteri`
+              : 'Yeni müşteri'}
           </span>
         </button>
       </li>

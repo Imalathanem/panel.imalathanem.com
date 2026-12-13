@@ -125,9 +125,7 @@ describe('iş emri adım sihirbazı', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: /İleri/ })).toBeDisabled(),
     )
-    expect(
-      screen.getByText(/sonraki adıma geçilemez/i),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/sonraki adıma geçilemez/i)).toBeInTheDocument()
   })
 
   it('adım gövdesini sunucuya olduğu gibi gönderir', async () => {
@@ -169,10 +167,14 @@ describe('iş emri adım sihirbazı', () => {
     await user.click(screen.getByRole('button', { name: /Kaydet/ }))
 
     await waitFor(() =>
-      expect(workOrdersService.saveStep).toHaveBeenCalledWith('wo1', 'teslimat', {
-        driverId: 'u1',
-        notes: 'yarın sabah çıkış',
-      }),
+      expect(workOrdersService.saveStep).toHaveBeenCalledWith(
+        'wo1',
+        'teslimat',
+        {
+          driverId: 'u1',
+          notes: 'yarın sabah çıkış',
+        },
+      ),
     )
   })
 
@@ -185,10 +187,14 @@ describe('iş emri adım sihirbazı', () => {
     await user.click(screen.getByRole('button', { name: 'Kaydet ve tamamla' }))
 
     await waitFor(() =>
-      expect(workOrdersService.saveStep).toHaveBeenCalledWith('wo1', 'teslimat', {
-        driverId: null,
-        notes: null,
-      }),
+      expect(workOrdersService.saveStep).toHaveBeenCalledWith(
+        'wo1',
+        'teslimat',
+        {
+          driverId: null,
+          notes: null,
+        },
+      ),
     )
   })
 })

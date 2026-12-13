@@ -25,7 +25,10 @@ function EmptyState({
       )}
     >
       {Icon ? (
-        <Icon className="mb-3 size-8 text-muted-foreground" aria-hidden="true" />
+        <Icon
+          className="mb-3 size-8 text-muted-foreground"
+          aria-hidden="true"
+        />
       ) : null}
       <p className="font-semibold">{title}</p>
       {description ? (

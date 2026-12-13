@@ -4,7 +4,8 @@ import { cn } from '@/lib/utils'
 import { statusChipVariants, statusDotVariants } from './status-chip-variants'
 
 interface StatusChipProps
-  extends HTMLAttributes<HTMLSpanElement>,
+  extends
+    HTMLAttributes<HTMLSpanElement>,
     VariantProps<typeof statusChipVariants> {}
 
 function StatusChip({ className, tone, children, ...props }: StatusChipProps) {

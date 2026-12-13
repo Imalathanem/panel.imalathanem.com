@@ -198,3 +198,14 @@ export interface UpdateWorkOrderInput {
   assigneeName?: string | null
   note?: string | null
 }
+
+/** Onaylı teklif karşısındaki tahsilat; tutarlar kuruş, TL. */
+export interface WorkOrderCollection {
+  required: number
+  /** Tevkifat düşülmüş, müşteriden tahsil edilecek tutar. */
+  expected: number
+  collected: number
+  remaining: number
+  invoiceCount: number
+  complete: boolean
+}

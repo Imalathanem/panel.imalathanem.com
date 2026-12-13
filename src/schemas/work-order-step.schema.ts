@@ -4,7 +4,9 @@ import { STOCK_UNITS } from '@/types/stock.types'
 
 export const olcuLineShape = z.object({
   productId: z.string(),
-  productName: z.string().trim().min(1, 'Ürün seçin'),
+  // Boşluk kontrolü refineMeasuredLine'da: mesaj stok/serbest kaleme göre değişir.
+  productName: z.string().trim(),
+  free: z.boolean(),
   productUnits: z.array(z.enum(STOCK_UNITS)).min(1),
   productUnitPrices: z.record(z.coerce.number().min(0)),
   unit: z.enum(STOCK_UNITS),
@@ -41,6 +43,10 @@ export function refineMeasuredLine(
       message,
       path: [...path, field],
     })
+
+  if (!line.productName.trim()) {
+    issue('productName', line.free ? 'Başlık girin' : 'Ürün seçin')
+  }
 
   if (options.priceRequired && line.unitPrice === '') {
     issue('unitPrice', 'Birim fiyat girin')

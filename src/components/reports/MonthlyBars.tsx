@@ -51,13 +51,18 @@ export function MonthlyBars({ data, label }: MonthlyBarsProps) {
   const max = Math.max(...data.map((point) => point.count), 1)
   const lastIndex = data.length - 1
   const peakIndex = data.reduce(
-    (best, point, index) => (point.count > (data[best]?.count ?? 0) ? index : best),
+    (best, point, index) =>
+      point.count > (data[best]?.count ?? 0) ? index : best,
     0,
   )
 
   return (
     <div>
-      <div className="flex h-44 items-end gap-1.5" role="img" aria-label={label}>
+      <div
+        className="flex h-44 items-end gap-1.5"
+        role="img"
+        aria-label={label}
+      >
         {data.map((point, index) => {
           const heightPercent = (point.count / max) * 100
           const showValue = index === peakIndex || index === lastIndex
@@ -71,7 +76,9 @@ export function MonthlyBars({ data, label }: MonthlyBarsProps) {
             >
               {hovered === index ? (
                 <div className="pointer-events-none absolute bottom-full z-10 mb-1 rounded-md border border-border bg-card px-2 py-1 text-xs whitespace-nowrap shadow-sm">
-                  <span className="font-medium">{formatMonth(point.month)}</span>
+                  <span className="font-medium">
+                    {formatMonth(point.month)}
+                  </span>
                   {' · '}
                   <span className="mono">{point.count}</span>
                 </div>

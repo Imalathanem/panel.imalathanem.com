@@ -385,6 +385,7 @@ function DetailBody({
       <WorkOrderAccountingPanel
         customerId={order.customerId}
         workOrderId={order.id}
+        completed={order.status === 'tamamlandi'}
       />
 
       <FileAttachments

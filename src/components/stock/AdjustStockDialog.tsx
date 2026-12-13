@@ -111,7 +111,11 @@ export function AdjustStockDialog({
         />
         <FormError error={mutation.error} />
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             Vazgeç
           </Button>
           <Button type="submit" disabled={mutation.isPending}>

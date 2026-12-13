@@ -159,7 +159,9 @@ function SortableStepRow({
         type="button"
         className={cn(
           'flex shrink-0 items-center rounded-l-lg px-2 text-muted-foreground',
-          disabled ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing',
+          disabled
+            ? 'cursor-not-allowed'
+            : 'cursor-grab active:cursor-grabbing',
           'hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
         )}
         aria-label={`${PROCESS_STEP_LABELS[step]} adımını taşı`}
