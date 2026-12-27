@@ -183,10 +183,12 @@ function MonthGrid({
                         variant="ghost"
                         size="icon"
                         className="size-7"
-                        aria-label={`${employee.name} personelini sil`}
                         onClick={() => onDelete(employee)}
                       >
-                        <Trash2 className="size-3.5" />
+                        <span className="sr-only">
+                          {employee.name} personelini sil
+                        </span>
+                        <Trash2 className="size-3.5" aria-hidden="true" />
                       </Button>
                     ) : null}
                   </div>
@@ -198,11 +200,8 @@ function MonthGrid({
                       <button
                         type="button"
                         disabled={!canEdit || employee.deleted}
-                        aria-label={`${employee.name}, ${date}: ${
-                          status ? ATTENDANCE_STATUS_LABELS[status] : 'boş'
-                        }`}
                         className={cn(
-                          'size-7 rounded text-xs font-semibold transition-colors',
+                          'relative size-7 rounded text-xs font-semibold transition-colors',
                           status
                             ? STATUS_TONE[status]
                             : 'text-muted-foreground/40 hover:bg-accent',
@@ -216,7 +215,13 @@ function MonthGrid({
                           })
                         }
                       >
-                        {status ? ATTENDANCE_STATUS_SHORT[status] : '·'}
+                        <span className="sr-only">
+                          {employee.name}, {date}:{' '}
+                          {status ? ATTENDANCE_STATUS_LABELS[status] : 'boş'}
+                        </span>
+                        <span aria-hidden="true">
+                          {status ? ATTENDANCE_STATUS_SHORT[status] : '·'}
+                        </span>
                       </button>
                     </td>
                   )

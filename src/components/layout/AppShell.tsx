@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { AdSenseSlot } from '@/components/ads/AdSenseSlot'
+import { ClarityConsentBar } from '@/components/ClarityConsent'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
@@ -49,6 +50,7 @@ export function AppShell() {
             <AdSenseSlot />
           </div>
         </main>
+        <ClarityConsentBar />
       </div>
     </div>
   )

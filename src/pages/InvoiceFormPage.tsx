@@ -67,6 +67,14 @@ export function InvoiceFormPage() {
     queryFn: () => invoicesService.getById(id!),
     enabled: Boolean(id),
   })
+  // Adres yalnızca cari kimliğini taşır; ad adrese yazılmaz (Clarity kaydeder).
+  const [searchParams] = useSearchParams()
+  const customerId = id ? null : searchParams.get('customerId')
+  const presetQuery = useQuery({
+    queryKey: ['accounts', 'detail', customerId],
+    queryFn: () => accountsService.getById(customerId!),
+    enabled: Boolean(customerId),
+  })
 
   if (id) {
     if (!invoiceQuery.data) {
@@ -86,10 +94,28 @@ export function InvoiceFormPage() {
     }
     return <InvoiceForm key={id} invoice={invoiceQuery.data} />
   }
-  return <InvoiceForm />
+  if (customerId && !presetQuery.data) {
+    return (
+      <div className="space-y-6">
+        <AccountingTabs />
+        {presetQuery.isError ? (
+          <FormError error={presetQuery.error} />
+        ) : (
+          <Skeleton className="h-64 w-full" />
+        )}
+      </div>
+    )
+  }
+  return <InvoiceForm key={customerId} presetCustomer={presetQuery.data} />
 }
 
-function InvoiceForm({ invoice }: { invoice?: Invoice }) {
+function InvoiceForm({
+  invoice,
+  presetCustomer,
+}: {
+  invoice?: Invoice
+  presetCustomer?: { id: string; name: string }
+}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [searchParams] = useSearchParams()
@@ -98,15 +124,12 @@ function InvoiceForm({ invoice }: { invoice?: Invoice }) {
 
   const initial = useMemo<InvoiceFormValues>(() => {
     if (invoice) return fromInvoice(invoice)
-    const customerId = searchParams.get('customerId')
-    const customerName = searchParams.get('customerName')
     return {
       direction: searchParams.get('direction') === 'alis' ? 'alis' : 'satis',
       type: 'SATIS',
-      customer:
-        customerId && customerName
-          ? { id: customerId, name: customerName }
-          : null,
+      customer: presetCustomer
+        ? { id: presetCustomer.id, name: presetCustomer.name }
+        : null,
       issueDate: today(),
       dueDate: '',
       currency: 'TRY',
@@ -117,7 +140,7 @@ function InvoiceForm({ invoice }: { invoice?: Invoice }) {
       refInvoiceId: null,
       note: '',
     }
-  }, [invoice, searchParams])
+  }, [invoice, presetCustomer, searchParams])
 
   const [advanced, setAdvanced] = useState(() => hasAdvanced(initial))
 

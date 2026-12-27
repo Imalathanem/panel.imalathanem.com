@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LogOut, Monitor, ShieldCheck, Smartphone } from 'lucide-react'
 import { toast } from 'sonner'
+import { ClarityConsentCard } from '@/components/ClarityConsent'
 import { PageHeader } from '@/components/PageHeader'
 import { QueryState } from '@/components/QueryState'
 import { ChangePasswordForm } from '@/components/security/ChangePasswordForm'
@@ -155,6 +156,8 @@ export function SecurityPage() {
           <ChangePasswordForm />
         </CardContent>
       </Card>
+
+      <ClarityConsentCard />
 
       <Card>
         <CardHeader>

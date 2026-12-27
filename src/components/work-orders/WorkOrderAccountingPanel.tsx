@@ -145,7 +145,6 @@ export function WorkOrderAccountingPanel({
         newInvoiceHref={`/cari/faturalar/yeni?${new URLSearchParams({
           workOrderId,
           customerId: account.id,
-          customerName: account.name,
         })}`}
         onPay={canManage ? setPayInvoice : undefined}
       />

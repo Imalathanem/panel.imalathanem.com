@@ -315,23 +315,27 @@ function PaymentForm({
                       · Kalan {formatKurus(invoice.remaining, shownCurrency)}
                     </p>
                   </div>
-                  <Input
-                    aria-label={`${invoice.number ?? 'Fatura'} için dağıtılan`}
-                    className="w-32 text-right"
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={
-                      manual
-                        ? (manual[invoice.id] ?? '')
-                        : line?.amount
-                          ? String(kurusToTl(line.amount))
-                          : ''
-                    }
-                    onChange={(event) =>
-                      setLineAmount(invoice.id, event.target.value)
-                    }
-                  />
+                  <label className="relative">
+                    <span className="sr-only">
+                      {invoice.number ?? 'Fatura'} için dağıtılan
+                    </span>
+                    <Input
+                      className="w-32 text-right"
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={
+                        manual
+                          ? (manual[invoice.id] ?? '')
+                          : line?.amount
+                            ? String(kurusToTl(line.amount))
+                            : ''
+                      }
+                      onChange={(event) =>
+                        setLineAmount(invoice.id, event.target.value)
+                      }
+                    />
+                  </label>
                 </li>
               )
             })}
