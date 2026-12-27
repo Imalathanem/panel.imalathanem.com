@@ -248,10 +248,10 @@ export function FileAttachments({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label={`${file.name} indir`}
                   onClick={() => void openFile(file)}
                 >
-                  <Download className="size-4" />
+                  <span className="sr-only">{file.name} indir</span>
+                  <Download className="size-4" aria-hidden="true" />
                 </Button>
 
                 {canManage ? (
@@ -259,10 +259,13 @@ export function FileAttachments({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label={`${file.name} sil`}
                     onClick={() => setToDelete(file)}
                   >
-                    <Trash2 className="size-4 text-destructive" />
+                    <span className="sr-only">{file.name} sil</span>
+                    <Trash2
+                      className="size-4 text-destructive"
+                      aria-hidden="true"
+                    />
                   </Button>
                 ) : null}
               </li>

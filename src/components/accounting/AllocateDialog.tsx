@@ -104,17 +104,21 @@ function AllocateForm({
               <span className="mono">{invoice.number}</span> · Kalan{' '}
               {formatKurus(invoice.remaining, payment.currency)}
             </span>
-            <Input
-              aria-label={`${invoice.number ?? 'Fatura'} için dağıtılan`}
-              className="w-32 text-right"
-              type="number"
-              min={0}
-              step="0.01"
-              value={values[invoice.id] ?? ''}
-              onChange={(event) =>
-                setEdited({ ...values, [invoice.id]: event.target.value })
-              }
-            />
+            <label className="relative">
+              <span className="sr-only">
+                {invoice.number ?? 'Fatura'} için dağıtılan
+              </span>
+              <Input
+                className="w-32 text-right"
+                type="number"
+                min={0}
+                step="0.01"
+                value={values[invoice.id] ?? ''}
+                onChange={(event) =>
+                  setEdited({ ...values, [invoice.id]: event.target.value })
+                }
+              />
+            </label>
           </li>
         ))}
       </ul>

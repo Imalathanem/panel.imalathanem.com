@@ -127,7 +127,6 @@ export function AccountDetailPage() {
                     <Link
                       to={`/cari/faturalar/yeni?${new URLSearchParams({
                         customerId: item.id,
-                        customerName: item.name,
                         ...(isSupplier ? { direction: 'alis' } : {}),
                       })}`}
                     >

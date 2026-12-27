@@ -27,15 +27,13 @@ vi.mock('@/components/customers/CustomerPicker', () => ({
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
-function renderPage() {
+async function renderPage() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
-  return render(
+  render(
     <QueryClientProvider client={client}>
-      <MemoryRouter
-        initialEntries={['/cari/faturalar/yeni?customerId=c1&customerName=Ali']}
-      >
+      <MemoryRouter initialEntries={['/cari/faturalar/yeni?customerId=c1']}>
         <Routes>
           <Route path="/cari/faturalar/yeni" element={<InvoiceFormPage />} />
           <Route path="/cari/faturalar/:id" element={<p>detay sayfasi</p>} />
@@ -43,6 +41,8 @@ function renderPage() {
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  // Form, adresteki carinin bilgisi gelince acilir.
+  await screen.findByText('Ali')
 }
 
 async function fillLine() {
@@ -60,26 +60,33 @@ describe('InvoiceFormPage', () => {
     vi.clearAllMocks()
     vi.mocked(accountsService.getById).mockResolvedValue({
       id: 'c1',
+      name: 'Ali',
       currency: 'TRY',
       paymentTermDays: null,
     } as never)
   })
 
+  it('cari adini adresten degil kimlikle okur', async () => {
+    await renderPage()
+    expect(screen.getByText('Ali')).toBeInTheDocument()
+    expect(accountsService.getById).toHaveBeenCalledWith('c1')
+  })
+
   it('Gelismis anahtari iskonto alanini acar', async () => {
-    renderPage()
+    await renderPage()
     expect(screen.queryByLabelText('İskonto %')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('switch'))
     expect(screen.getByLabelText('İskonto %')).toBeInTheDocument()
   })
 
   it('canli toplam: 2 x 1500 %20 KDV = 3.600,00', async () => {
-    renderPage()
+    await renderPage()
     await fillLine()
     expect((await screen.findAllByText(/3\.600,00/)).length).toBeGreaterThan(0)
   })
 
   it('tevkifat kodu secilince tur TEVKIFAT olur', async () => {
-    renderPage()
+    await renderPage()
     await userEvent.click(screen.getByRole('switch'))
     await userEvent.selectOptions(screen.getByLabelText('Tevkifat'), '601')
     await waitFor(() =>
@@ -89,7 +96,7 @@ describe('InvoiceFormPage', () => {
 
   it('Taslak kaydet kurus degerleri gonderir', async () => {
     vi.mocked(invoicesService.create).mockResolvedValue({ id: 'i1' } as never)
-    renderPage()
+    await renderPage()
     await fillLine()
     await userEvent.click(screen.getByRole('button', { name: 'Taslak kaydet' }))
 
@@ -115,7 +122,7 @@ describe('InvoiceFormPage', () => {
   it('Kes: kaydeder, keser, detaya gider', async () => {
     vi.mocked(invoicesService.create).mockResolvedValue({ id: 'i1' } as never)
     vi.mocked(invoicesService.issue).mockResolvedValue({ id: 'i1' } as never)
-    renderPage()
+    await renderPage()
     await fillLine()
     await userEvent.click(screen.getByRole('button', { name: 'Kes' }))
 
