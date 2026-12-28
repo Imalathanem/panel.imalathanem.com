@@ -30,22 +30,28 @@ export function ClarityConsentBar() {
 
   return (
     <section
-      aria-label="Çerez tercihi"
+      aria-labelledby="cerez-basligi"
       className="sticky bottom-0 z-20 border-t border-border bg-card px-4 py-3 shadow-lg sm:px-6 lg:px-8"
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3">
-        <p className="min-w-60 flex-1 text-sm">
-          Paneli iyileştirmek için kullanımınızı Microsoft Clarity ile
-          kaydedelim mi? Yazılar ve tutarlar gizlenir.{' '}
-          <a
-            href={LEGAL_LINKS.privacy}
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-4"
-          >
-            Ayrıntılar
-          </a>
-        </p>
+        <div className="min-w-60 flex-1 text-sm">
+          <h2 id="cerez-basligi" className="font-semibold">
+            Çerez Politikası
+          </h2>
+          <p>
+            Oturum için zorunlu bir çerez kullanırız. Kabul ederseniz Microsoft
+            Clarity çerezleriyle panel kullanımınızı izleriz; yazılar ve
+            görseller gizlenir.{' '}
+            <a
+              href={LEGAL_LINKS.privacy}
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-4"
+            >
+              Çerez politikasının tamamı
+            </a>
+          </p>
+        </div>
         <div className="flex gap-2">
           <Button
             type="button"
@@ -59,7 +65,7 @@ export function ClarityConsentBar() {
             variant="outline"
             onClick={() => setClarityConsent('granted')}
           >
-            Kabul et
+            Çerezleri kabul et
           </Button>
         </div>
       </div>
