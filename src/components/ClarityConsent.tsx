@@ -39,8 +39,8 @@ export function ClarityConsentBar() {
             Çerez Politikası
           </h2>
           <p>
-            Oturum için zorunlu bir çerez kullanırız. Kabul ederseniz Microsoft
-            Clarity çerezleriyle panel kullanımınızı izleriz; yazılar ve
+            Oturum için zorunlu bir çerez kullanırız. Kabul ederseniz analiz
+            çerezleriyle panel kullanımınızı izleriz; yazılar ve
             görseller gizlenir.{' '}
             <a
               href={LEGAL_LINKS.privacy}
